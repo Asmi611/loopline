@@ -38,7 +38,8 @@ export const STATUS_NEXT_STEP: Record<Status, string> = {
   waiting: 'The worker is waiting for a part. Work resumes when it arrives.',
   awaiting_confirmation: 'Check the fix. Confirm it if it is fixed, or reopen it if not.',
   verified_closed: 'Nothing more to do. You confirmed the fix.',
-  closed_unverified: 'Nothing more to do. You can reopen it within 7 days of the closure.',
+  closed_unverified:
+    'Nothing more to do. The reporter can reopen it within 7 days of the closure.',
   reopened: 'A warden must assign a worker again.',
 };
 
