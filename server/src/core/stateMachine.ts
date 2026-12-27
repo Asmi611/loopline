@@ -87,8 +87,9 @@ const ACTION_ROLES: Record<Action, ActorRole[]> = {
   start: ['worker', 'warden'],
   need_part: ['worker', 'warden'],
   done: ['worker', 'warden'],
-  confirm: ['resident', 'warden', 'admin'],
-  reopen: ['resident', 'warden', 'admin'],
+  // Reporter only. The reporter id check below is the second gate.
+  confirm: ['resident'],
+  reopen: ['resident'],
   timeout: ['system'],
   admin_close: ['admin'],
 };
