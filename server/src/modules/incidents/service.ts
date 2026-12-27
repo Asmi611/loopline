@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
-import type { IncidentDTO } from '../../../../shared/contract.js';
+import type { EventDTO, IncidentDTO } from '../../../../shared/contract.js';
 import { pool, withTx } from '../../core/db.js';
-import { toIncidentDTO } from '../../core/dto.js';
+import { canView, toIncidentDTO } from '../../core/dto.js';
 import type { IncidentViewRow, Viewer } from '../../core/dto.js';
 import { AppError } from '../../core/errors.js';
+import { applyTransition } from '../../core/stateMachine.js';
 
 const CATEGORIES = [
   'plumbing',
@@ -119,6 +120,8 @@ const VIEW_QUERY = `
            order by a.created_at desc limit 1) as worker_name,
          r.name as reporter_name,
          (select count(*) from incident_supporters s where s.incident_id = i.id) as supporter_count,
+         exists (select 1 from incident_supporters s
+                  where s.incident_id = i.id and s.user_id = $2) as is_supporter,
          i.reopen_count, i.flagged
   from incidents i
   left join locations l on l.id = i.location_id
@@ -129,10 +132,160 @@ const VIEW_QUERY = `
 
 async function loadDto(incidentId: string, viewer: Viewer): Promise<IncidentDTO> {
   // Read outside the write transaction: the row is committed by now.
-  const { rows } = await pool.query<IncidentViewRow>(`${VIEW_QUERY} where i.id = $1`, [incidentId]);
+  const { rows } = await pool.query<IncidentViewRow>(`${VIEW_QUERY} where i.id = $1`, [
+    incidentId,
+    viewer.id,
+  ]);
   const row = rows[0];
   if (!row) throw new AppError(404, 'NOT_FOUND', 'Incident not found.');
   return toIncidentDTO(row, viewer);
+}
+
+/**
+ * An unrelated resident gets the core summary, with extra fields hidden.
+ * locationId is a room id in /api/meta, and the flag is staff-only information.
+ */
+function redactSummary(dto: IncidentDTO): IncidentDTO {
+  return {
+    ...dto,
+    description: '',
+    locationId: null,
+    ownerName: null,
+    workerName: null,
+    reporterName: null,
+    flagged: false,
+  };
+}
+
+/** Unknown or malformed incident ids give 404, never 500. */
+export function parseIncidentId(value: unknown): string {
+  const parsed = z.uuid().safeParse(value);
+  if (!parsed.success) {
+    throw new AppError(404, 'NOT_FOUND', 'Incident not found.');
+  }
+  return parsed.data;
+}
+
+/** Only ?mine=1 is supported by GET /api/incidents. */
+export function parseMineQuery(query: unknown): true {
+  const parsed = z.object({ mine: z.literal('1') }).safeParse(query);
+  if (!parsed.success) {
+    throw new AppError(422, 'VALIDATION', 'query.mine: only mine=1 is supported.');
+  }
+  return true;
+}
+
+export interface EventRow {
+  id: string;
+  action: string;
+  old_state: string | null;
+  new_state: string | null;
+  actor_label: string;
+  actor_role: string;
+  reason: string | null;
+  created_at: Date | string;
+}
+
+function toEventDTO(row: EventRow): EventDTO {
+  const createdAt = row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at;
+  return {
+    id: Number(row.id),
+    action: row.action,
+    oldState: row.old_state,
+    newState: row.new_state,
+    actorLabel: row.actor_label,
+    actorRole: row.actor_role,
+    reason: row.reason,
+    createdAt,
+  };
+}
+
+/** Incidents the resident reported or supports, newest first, at most 50. */
+export async function listMine(viewer: Viewer): Promise<IncidentDTO[]> {
+  const { rows } = await pool.query<IncidentViewRow>(
+    `${VIEW_QUERY}
+     where i.created_by = $1
+        or exists (select 1 from incident_supporters s2
+                    where s2.incident_id = i.id and s2.user_id = $1)
+     order by i.created_at desc, i.id desc
+     limit 50`,
+    [viewer.id, viewer.id],
+  );
+  return rows.map((row) => toIncidentDTO(row, viewer));
+}
+
+/** Full detail for the reporter, supporters, wardens and admins; a summary for others. */
+export async function getIncident(
+  incidentId: string,
+  viewer: Viewer,
+): Promise<IncidentDTO> {
+  const dto = await loadDto(incidentId, viewer);
+  if (await canView(viewer, incidentId)) {
+    return dto;
+  }
+  return redactSummary(dto);
+}
+
+/** Events are only for viewers with full detail; everyone else gets 404. */
+export async function listEvents(
+  incidentId: string,
+  viewer: Viewer,
+): Promise<EventDTO[]> {
+  if (!(await canView(viewer, incidentId))) {
+    throw new AppError(404, 'NOT_FOUND', 'Incident not found.');
+  }
+  const { rows } = await pool.query<EventRow>(
+    `select id, action, old_state, new_state, actor_label, actor_role, reason, created_at
+     from incident_events
+     where incident_id = $1
+     order by created_at asc, id asc`,
+    [incidentId],
+  );
+  return rows.map(toEventDTO);
+}
+
+export const adminCloseSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Give a reason.')
+    .max(1000, 'Keep the reason under 1000 characters.'),
+  version: z.number().int().nonnegative(),
+});
+
+export type AdminCloseInput = z.infer<typeof adminCloseSchema>;
+
+/** Parse the admin-close body and return 422 VALIDATION on any problem. */
+export function parseAdminCloseBody(body: unknown): AdminCloseInput {
+  const parsed = adminCloseSchema.safeParse(body);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    const message = first ? `${first.path.join('.') || 'body'}: ${first.message}` : 'Invalid body.';
+    throw new AppError(422, 'VALIDATION', message);
+  }
+  return parsed.data;
+}
+
+/**
+ * Admin override. Status changes only through applyTransition.
+ * The caller emits 'incident.transitioned' after this returns.
+ */
+export async function adminClose(options: {
+  incidentId: string;
+  input: AdminCloseInput;
+  user: Viewer & { name?: string };
+}): Promise<IncidentDTO> {
+  const { incidentId, input, user } = options;
+  await withTx(async (client) => {
+    await applyTransition(client, {
+      incidentId,
+      action: 'admin_close',
+      actor: { id: user.id, role: 'admin', label: user.name ?? 'Admin' },
+      expectedVersion: input.version,
+      reason: input.reason,
+    });
+  });
+  return loadDto(incidentId, user);
 }
 
 /** True only for the (created_by, idempotency_key) unique constraint. */

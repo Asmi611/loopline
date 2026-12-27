@@ -5,6 +5,15 @@ import { requireAuth, requireRole } from '../../core/auth.js';
 import { AppError } from '../../core/errors.js';
 import { events } from '../../core/events.js';
 import { createIncident, parseCreateBody } from './service.js';
+import {
+  adminClose,
+  getIncident,
+  listEvents,
+  listMine,
+  parseAdminCloseBody,
+  parseIncidentId,
+  parseMineQuery,
+} from './service.js';
 
 export const router = Router();
 
@@ -55,6 +64,76 @@ router.post(
       }
 
       res.status(result.created ? 201 : 200).json(result.dto);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// GET /api/incidents?mine=1 — reported or supported by me, newest first, max 50.
+router.get(
+  '/',
+  requireAuth,
+  requireRole('resident'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user;
+      if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in first.');
+      parseMineQuery(req.query);
+      res.json(await listMine(user));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// GET /api/incidents/:id — full detail or a redacted summary.
+router.get(
+  '/:id',
+  requireAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user;
+      if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in first.');
+      const id = parseIncidentId(req.params.id);
+      res.json(await getIncident(id, user));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// GET /api/incidents/:id/events — only for viewers with full detail.
+router.get(
+  '/:id/events',
+  requireAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user;
+      if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in first.');
+      const id = parseIncidentId(req.params.id);
+      res.json(await listEvents(id, user));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// POST /api/incidents/:id/admin-close — admin override, with a reason and version.
+router.post(
+  '/:id/admin-close',
+  requireAuth,
+  requireRole('admin'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user;
+      if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in first.');
+      const id = parseIncidentId(req.params.id);
+      const input = parseAdminCloseBody(req.body);
+      const dto = await adminClose({ incidentId: id, input, user });
+      // After commit, and only when the transition succeeded.
+      await events.emit('incident.transitioned', { incidentId: id });
+      res.json(dto);
     } catch (err) {
       next(err);
     }
