@@ -24,6 +24,17 @@ const MEALS = ['breakfast', 'lunch', 'snacks', 'dinner'] as const;
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
+ * PostgreSQL text cannot store a NUL character (0x00). Without this check the
+ * driver fails inside the transaction and the client sees a 500. Newlines and
+ * tabs are normal text and stay allowed.
+ */
+export function hasNoNul(value: string): boolean {
+  return !value.includes('\u0000');
+}
+
+const NO_NUL_MESSAGE = 'Use plain text. A NUL character is not allowed.';
+
+/**
  * Request body for POST /api/incidents.
  * Unknown keys (status, ownerId, createdBy, version, ...) are stripped, never stored.
  */
@@ -35,7 +46,8 @@ export const createIncidentSchema = z
       .string()
       .trim()
       .min(5, 'Describe the issue in at least 5 characters.')
-      .max(1000, 'Keep the description under 1000 characters.'),
+      .max(1000, 'Keep the description under 1000 characters.')
+      .refine(hasNoNul, NO_NUL_MESSAGE),
     locationId: z.uuid().nullish(),
     messId: z.uuid().nullish(),
     meal: z.enum(MEALS).nullish(),
@@ -249,7 +261,8 @@ export const adminCloseSchema = z.object({
     .string()
     .trim()
     .min(1, 'Give a reason.')
-    .max(1000, 'Keep the reason under 1000 characters.'),
+    .max(1000, 'Keep the reason under 1000 characters.')
+    .refine(hasNoNul, NO_NUL_MESSAGE),
   version: z.number().int().nonnegative(),
 });
 
