@@ -1,3 +1,4 @@
+import type { EventDTO, IncidentDTO, Role } from '../../../../shared/contract';
 import { ApiError, STUB_MODE, getDemoUser } from '../../lib/api';
 
 /**
@@ -72,6 +73,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers,
       body: payload,
       credentials: 'include',
+      // The incident page reloads every 15 s. Never serve a stale copy.
+      cache: 'no-store',
     });
   } catch {
     throw networkError();
@@ -112,6 +115,44 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 /** GET /api/meta */
 export function fetchMeta(): Promise<MetaResponse> {
   return request<MetaResponse>('/api/meta');
+}
+
+export interface MeResponse {
+  user: { id: string; name: string; role: Role; block?: string | null };
+}
+
+/**
+ * GET /api/auth/me — Dev 4 has not built this route yet, so it may fail.
+ * The caller decides what to do when it does.
+ */
+export function fetchMe(): Promise<MeResponse> {
+  return request<MeResponse>('/api/auth/me');
+}
+
+/** GET /api/incidents?mine=1 — reported or supported by me, newest first. */
+export function fetchMine(): Promise<IncidentDTO[]> {
+  return request<IncidentDTO[]>('/api/incidents?mine=1');
+}
+
+/** GET /api/incidents/:id — full detail, or a summary for an unrelated resident. */
+export function fetchIncident(id: string): Promise<IncidentDTO> {
+  return request<IncidentDTO>(`/api/incidents/${encodeURIComponent(id)}`);
+}
+
+/** GET /api/incidents/:id/events — 404 is normal for an unrelated resident. */
+export function fetchEvents(id: string): Promise<EventDTO[]> {
+  return request<EventDTO[]>(`/api/incidents/${encodeURIComponent(id)}/events`);
+}
+
+/** POST /api/incidents/:id/admin-close — admin override, needs the current version. */
+export function adminClose(
+  id: string,
+  body: { reason: string; version: number },
+): Promise<IncidentDTO> {
+  return request<IncidentDTO>(`/api/incidents/${encodeURIComponent(id)}/admin-close`, {
+    method: 'POST',
+    body,
+  });
 }
 
 /** POST /api/incidents — one Idempotency-Key per content, reused on retry. */
