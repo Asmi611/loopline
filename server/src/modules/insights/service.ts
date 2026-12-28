@@ -538,3 +538,113 @@ export async function getRepeatHistory(params: {
 
   return result;
 }
+
+export interface DashboardDTO {
+  medianAckHours: number | null;
+  medianAssignHours: number | null;
+  verifiedResolutionRate: number | null;
+  verifiedCount: number;
+  unverifiedCount: number;
+  awaitingCount: number;
+  reopenRate: number | null;
+  repeatRate: number | null;
+  alertReviewLatencyHours: number | null;
+  openByCategory: Array<{ category: string; count: number }>;
+  openByBlock: Array<{ block: string; count: number }>;
+}
+
+function round1(val: number | null | undefined): number | null {
+  if (val === null || val === undefined || Number.isNaN(val)) return null;
+  return Math.round(val * 10) / 10;
+}
+
+export async function getDashboard(): Promise<DashboardDTO> {
+  const metricsRes = await pool.query<{
+    total_incidents: number;
+    verified_count: number;
+    unverified_count: number;
+    awaiting_count: number;
+    reopened_any_count: number;
+    median_ack_hours: number | null;
+    median_assign_hours: number | null;
+    repeat_count: number;
+    alert_latency_hours: number | null;
+  }>(
+    `with first_ack as (
+       select i.id,
+              extract(epoch from (min(e.created_at) - i.created_at)) / 3600.0 as hours
+       from incidents i
+       join incident_events e on e.incident_id = i.id and e.action = 'acknowledge'
+       group by i.id, i.created_at
+     ),
+     first_assign as (
+       select i.id,
+              extract(epoch from (min(e.created_at) - i.created_at)) / 3600.0 as hours
+       from incidents i
+       join incident_events e on e.incident_id = i.id and e.action = 'assign'
+       group by i.id, i.created_at
+     ),
+     repeat_groups as (
+       select category, coalesce(location_id, mess_id) as place_id
+       from incidents
+       where created_at >= now() - interval '90 days'
+         and coalesce(location_id, mess_id) is not null
+       group by category, coalesce(location_id, mess_id)
+       having count(*) >= 2
+     )
+     select
+       (select count(*)::int from incidents) as total_incidents,
+       (select count(*)::int from incidents where status = 'verified_closed') as verified_count,
+       (select count(*)::int from incidents where status = 'closed_unverified') as unverified_count,
+       (select count(*)::int from incidents where status = 'awaiting_confirmation') as awaiting_count,
+       (select count(*)::int from incidents where reopen_count > 0) as reopened_any_count,
+       (select percentile_cont(0.5) within group (order by hours) from first_ack)::float8 as median_ack_hours,
+       (select percentile_cont(0.5) within group (order by hours) from first_assign)::float8 as median_assign_hours,
+       (select count(*)::int
+        from incidents i
+        join repeat_groups rg
+          on rg.category = i.category and rg.place_id = coalesce(i.location_id, i.mess_id)) as repeat_count,
+       (select percentile_cont(0.5) within group (order by extract(epoch from (acknowledged_at - created_at)) / 3600.0)
+        from safety_alerts
+        where acknowledged_at is not null)::float8 as alert_latency_hours`,
+  );
+
+  const m = metricsRes.rows[0];
+  const total = m?.total_incidents ?? 0;
+  const verified = m?.verified_count ?? 0;
+  const unverified = m?.unverified_count ?? 0;
+  const awaiting = m?.awaiting_count ?? 0;
+  const closedOrAwaiting = verified + unverified + awaiting;
+
+  const catRes = await pool.query<{ category: string; count: number }>(
+    `select category, count(*)::int as count
+     from incidents
+     where status not in ('verified_closed', 'closed_unverified')
+     group by category
+     order by count desc, category asc`,
+  );
+
+  const blockRes = await pool.query<{ block: string; count: number }>(
+    `select coalesce(l.block, 'Mess / Unassigned') as block, count(*)::int as count
+     from incidents i
+     left join locations l on l.id = i.location_id
+     where i.status not in ('verified_closed', 'closed_unverified')
+     group by coalesce(l.block, 'Mess / Unassigned')
+     order by count desc, block asc`,
+  );
+
+  return {
+    medianAckHours: round1(m?.median_ack_hours),
+    medianAssignHours: round1(m?.median_assign_hours),
+    verifiedResolutionRate:
+      closedOrAwaiting > 0 ? round1((verified / closedOrAwaiting) * 100) : null,
+    verifiedCount: verified,
+    unverifiedCount: unverified,
+    awaitingCount: awaiting,
+    reopenRate: total > 0 ? round1(((m?.reopened_any_count ?? 0) / total) * 100) : null,
+    repeatRate: total > 0 ? round1(((m?.repeat_count ?? 0) / total) * 100) : null,
+    alertReviewLatencyHours: round1(m?.alert_latency_hours),
+    openByCategory: catRes.rows,
+    openByBlock: blockRes.rows,
+  };
+}

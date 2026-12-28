@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../../core/auth.js';
 import { AppError } from '../../core/errors.js';
 import {
   ackAlert,
+  getDashboard,
   getRepeatHistory,
   listAlerts,
   registerInsightListeners,
@@ -98,5 +99,19 @@ router.get('/repeat', requireAuth, async (req: Request, res: Response, next: Nex
     next(err);
   }
 });
+
+router.get(
+  '/dashboard',
+  requireAuth,
+  requireRole('warden', 'admin'),
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await getDashboard();
+      res.json(data);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 export default router;
