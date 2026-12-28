@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { IncidentDTO } from '../../../../shared/contract';
-import { ApiError } from '../../lib/api';
+import { ApiError, STUB_MODE } from '../../lib/api';
 import { fetchMine } from './api';
 import { ageText, categoryLabel, locationLabel, requestErrorMessage, statusLabel } from './labels';
 
@@ -25,6 +25,7 @@ function ReportButton({ label = 'Report an issue' }: { label?: string }) {
 }
 
 export function MyIncidentsPage() {
+  const navigate = useNavigate();
   const [state, setState] = useState<PageState>('loading');
   const [incidents, setIncidents] = useState<IncidentDTO[]>([]);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -43,7 +44,12 @@ export function MyIncidentsPage() {
       .catch((err: unknown) => {
         if (!live) return;
         if (err instanceof ApiError && err.status === 401) {
-          setState('unauthorized');
+          // Stub mode shows the user switcher on this page; keep the message.
+          if (STUB_MODE) {
+            setState('unauthorized');
+            return;
+          }
+          navigate('/login', { replace: true });
           return;
         }
         if (err instanceof ApiError && err.status === 403) {
@@ -56,7 +62,7 @@ export function MyIncidentsPage() {
     return () => {
       live = false;
     };
-  }, [attempt]);
+  }, [attempt, navigate]);
 
   function retry() {
     setAttempt((value) => value + 1);

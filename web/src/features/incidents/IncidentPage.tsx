@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { EventDTO, IncidentDTO, Role } from '../../../../shared/contract';
-import { ApiError } from '../../lib/api';
+import { ApiError, STUB_MODE } from '../../lib/api';
 import { PhotoGallery } from '../attachments/PhotoGallery';
 import { AffectedButton } from '../community/AffectedButton';
 import { RepeatHistory } from '../insights/RepeatHistory';
@@ -47,6 +47,7 @@ const BADGE_DANGER: React.CSSProperties = {
 
 export function IncidentPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const routerLocation = useLocation();
   const notice =
     (routerLocation.state as { notice?: string } | null)?.notice ?? null;
@@ -126,6 +127,12 @@ export function IncidentPage() {
 
         const status = err instanceof ApiError ? err.status : 0;
         if (status === 401 || status === 403 || status === 404) {
+          // No session: go to the login page instead of a dead Retry button.
+          // Stub mode keeps the local message.
+          if (status === 401 && !STUB_MODE) {
+            navigate('/login', { replace: true });
+            return;
+          }
           clearData();
           setWarning(null);
           setPage(status === 401 ? 'unauthorized' : status === 403 ? 'forbidden' : 'notfound');
@@ -146,7 +153,7 @@ export function IncidentPage() {
         if (inflightRef.current === forId) inflightRef.current = null;
       }
     },
-    [clearData, id],
+    [clearData, id, navigate],
   );
 
   const loadRef = useRef(load);
