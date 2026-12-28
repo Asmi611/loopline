@@ -3,7 +3,13 @@ import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { requireAuth, requireRole } from '../../core/auth.js';
 import { AppError } from '../../core/errors.js';
-import { ackAlert, listAlerts, registerInsightListeners, resolveAlert } from './service.js';
+import {
+  ackAlert,
+  getRepeatHistory,
+  listAlerts,
+  registerInsightListeners,
+  resolveAlert,
+} from './service.js';
 
 registerInsightListeners();
 
@@ -63,5 +69,34 @@ router.post(
     }
   },
 );
+
+const repeatQuerySchema = z.object({
+  category: z.string().trim().min(1),
+  locationId: z.string().uuid().optional(),
+  messId: z.string().uuid().optional(),
+});
+
+router.get('/repeat', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = repeatQuerySchema.safeParse(req.query);
+    if (!parsed.success || (!parsed.data.locationId && !parsed.data.messId)) {
+      throw new AppError(
+        422,
+        'VALIDATION_ERROR',
+        'category and at least one of locationId or messId are required.',
+      );
+    }
+    const includeRecent = req.user!.role === 'warden' || req.user!.role === 'admin';
+    const data = await getRepeatHistory({
+      category: parsed.data.category,
+      locationId: parsed.data.locationId,
+      messId: parsed.data.messId,
+      includeRecent,
+    });
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;

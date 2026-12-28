@@ -419,3 +419,122 @@ export async function resolveAlert(
   );
   return { status: 'resolved', outcome };
 }
+
+export interface RepeatHistoryDTO {
+  count: number;
+  firstDate: string | null;
+  lastDate: string | null;
+  medianAckHours: number | null;
+  counts: {
+    verified: number;
+    unverified: number;
+    open: number;
+    reopened: number;
+  };
+  recent?: Array<{
+    id: string;
+    code: number;
+    createdAt: string;
+    status: string;
+  }>;
+}
+
+export async function getRepeatHistory(params: {
+  category: string;
+  locationId?: string;
+  messId?: string;
+  includeRecent: boolean;
+}): Promise<RepeatHistoryDTO> {
+  const conditions: string[] = [
+    'i.category = $1',
+    "i.created_at >= now() - interval '90 days'",
+  ];
+  const values: unknown[] = [params.category];
+
+  if (params.locationId) {
+    values.push(params.locationId);
+    conditions.push(`i.location_id = $${values.length}`);
+  }
+  if (params.messId) {
+    values.push(params.messId);
+    conditions.push(`i.mess_id = $${values.length}`);
+  }
+
+  const where = conditions.join(' and ');
+
+  const summaryRes = await pool.query<{
+    count: number;
+    first_date: Date | null;
+    last_date: Date | null;
+    verified: number;
+    unverified: number;
+    open: number;
+    reopened: number;
+    median_ack_hours: number | null;
+  }>(
+    `with scoped as (
+       select i.id, i.status, i.created_at
+       from incidents i
+       where ${where}
+     ),
+     first_ack as (
+       select s.id,
+              extract(epoch from (min(e.created_at) - s.created_at)) / 3600.0 as ack_hours
+       from scoped s
+       join incident_events e on e.incident_id = s.id and e.action = 'acknowledge'
+       group by s.id, s.created_at
+     )
+     select
+       count(*)::int as count,
+       min(s.created_at) as first_date,
+       max(s.created_at) as last_date,
+       count(*) filter (where s.status = 'verified_closed')::int as verified,
+       count(*) filter (where s.status = 'closed_unverified')::int as unverified,
+       count(*) filter (where s.status in ('open','acknowledged','assigned','in_progress','waiting','awaiting_confirmation'))::int as open,
+       count(*) filter (where s.status = 'reopened')::int as reopened,
+       (select percentile_cont(0.5) within group (order by ack_hours) from first_ack)::float8 as median_ack_hours
+     from scoped s`,
+    values,
+  );
+
+  const row = summaryRes.rows[0];
+  const result: RepeatHistoryDTO = {
+    count: row?.count ?? 0,
+    firstDate: row?.first_date ? new Date(row.first_date).toISOString() : null,
+    lastDate: row?.last_date ? new Date(row.last_date).toISOString() : null,
+    medianAckHours:
+      row?.median_ack_hours !== null && row?.median_ack_hours !== undefined
+        ? Math.round(row.median_ack_hours * 10) / 10
+        : null,
+    counts: {
+      verified: row?.verified ?? 0,
+      unverified: row?.unverified ?? 0,
+      open: row?.open ?? 0,
+      reopened: row?.reopened ?? 0,
+    },
+  };
+
+  if (params.includeRecent) {
+    const recentRes = await pool.query<{
+      id: string;
+      code: number;
+      created_at: Date;
+      status: string;
+    }>(
+      `select i.id, i.code, i.created_at, i.status
+       from incidents i
+       where ${where}
+       order by i.created_at desc
+       limit 5`,
+      values,
+    );
+    result.recent = recentRes.rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      createdAt: new Date(r.created_at).toISOString(),
+      status: r.status,
+    }));
+  }
+
+  return result;
+}
