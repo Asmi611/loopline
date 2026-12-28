@@ -80,6 +80,76 @@ export async function supportIncident(options: {
   return { incidentId, ...result };
 }
 
+const REASON_MAX = 1000;
+const NO_NUL_MESSAGE = 'Use plain text. A NUL character is not allowed.';
+
+function hasNoNul(value: string): boolean {
+  return !value.includes('\u0000');
+}
+
+export const flagSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Give a reason.')
+    .max(REASON_MAX, 'Keep the reason under 1000 characters.')
+    .refine(hasNoNul, NO_NUL_MESSAGE),
+});
+
+export type FlagInput = z.infer<typeof flagSchema>;
+
+/** Parse the flag body and return 422 VALIDATION on any problem. */
+export function parseFlagBody(body: unknown): FlagInput {
+  const parsed = flagSchema.safeParse(body);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    const message = first
+      ? `${first.path.join('.') || 'body'}: ${first.message}`
+      : 'Invalid body.';
+    throw new AppError(422, 'VALIDATION', message);
+  }
+  return parsed.data;
+}
+
+export interface FlagResult {
+  flagged: true;
+}
+
+/**
+ * Warden flag. In one transaction: mark the incident and write one 'flag'
+ * event with the same old and new state. Status, version and history do not
+ * change. A second flag adds no new event. Nothing is hidden or deleted.
+ */
+export async function flagIncident(options: {
+  rawIncidentId: unknown;
+  input: FlagInput;
+  user: SupportUser;
+}): Promise<FlagResult> {
+  const incidentId = parseIncidentId(options.rawIncidentId);
+
+  await withTx(async (client) => {
+    const found = await client.query<{ flagged: boolean; status: string }>(
+      'select flagged, status from incidents where id = $1 for update',
+      [incidentId],
+    );
+    const incident = found.rows[0];
+    if (!incident) {
+      throw new AppError(404, 'NOT_FOUND', 'Incident not found.');
+    }
+    if (incident.flagged) return;
+
+    await client.query('update incidents set flagged = true where id = $1', [incidentId]);
+    await client.query(
+      `insert into incident_events
+         (incident_id, actor_id, actor_role, actor_label, action, old_state, new_state, reason)
+       values ($1, $2, 'warden', $3, 'flag', $4, $4, $5)`,
+      [incidentId, options.user.id, options.user.name, incident.status, options.input.reason],
+    );
+  });
+
+  return { flagged: true };
+}
+
 const similarQuerySchema = z.object({
   category: z.enum(CATEGORIES),
   locationId: z.uuid().optional(),
