@@ -160,7 +160,15 @@ describe('POST /api/community/incidents/:id/support', () => {
         expect(res.body.isReporter).toBe(false);
         expect(res.body.isSupporter).toBe(false);
         expect(res.body.supporterCount).toBe(0);
+        // Staff get reporterName, so the web can spot staff without /auth/me.
+        expect(res.body.reporterName).toBe(reporter.name);
       }
+
+      const other = await makeUser('resident');
+      const asOther = await agentFor(other).get(`/api/incidents/${incident.id}`);
+      expect(asOther.status).toBe(200);
+      expect(asOther.body.isReporter).toBe(false);
+      expect(asOther.body.reporterName).toBeNull();
     },
     TIMEOUT,
   );
