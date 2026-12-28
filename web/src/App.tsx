@@ -25,6 +25,8 @@ function UserSwitcher() {
           const value = e.target.value || null;
           setDemoUser(value);
           setCurrent(value);
+          // The old user's data is already on screen, so start again with the new user.
+          window.location.reload();
         }}
       >
         <option value="">none</option>
