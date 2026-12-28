@@ -1,9 +1,11 @@
 import type { Job } from '../../core/jobs.js';
+import { sweepRecentFoodIncidents } from './service.js';
 
-// Placeholder job. The owner of this module fills in run().
 export const job: Job = {
   name: 'insights',
-  run: async (): Promise<void> => {},
+  run: async (): Promise<void> => {
+    await sweepRecentFoodIncidents();
+  },
 };
 
 export default job;
