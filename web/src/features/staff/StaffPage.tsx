@@ -11,6 +11,7 @@ import {
   formatAgeHours,
   formatKolkata,
   locationLabel,
+  severityLabel,
   staffErrorMessage,
   statusLabel,
 } from './logic';
@@ -79,58 +80,62 @@ export function StaffPage() {
     <main className="page staff-page">
       <div className="staff-header">
         <h1>Staff queue</h1>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => void load()}
-          disabled={state === 'loading'}
-        >
-          Refresh
-        </button>
+        {state !== 'forbidden' ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void load()}
+            disabled={state === 'loading'}
+          >
+            Refresh
+          </button>
+        ) : null}
       </div>
 
-      <div className="card staff-filters">
-        <label className="staff-filter-field">
-          <span className="muted">Status</span>
-          <select
-            className="field"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as Status | '')}
-          >
-            <option value="">Active (not closed)</option>
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      {state !== 'forbidden' ? (
+        <div className="card staff-filters">
+          <label className="staff-filter-field">
+            <span className="muted">Status</span>
+            <select
+              className="field"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as Status | '')}
+            >
+              <option value="">Active (not closed)</option>
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="staff-filter-field">
-          <span className="muted">Category</span>
-          <select
-            className="field"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="">All categories</option>
-            {CATEGORY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="staff-filter-field">
+            <span className="muted">Category</span>
+            <select
+              className="field"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <button
-          type="button"
-          className="btn"
-          onClick={clearFilters}
-          disabled={!hasFilters}
-        >
-          Clear filters
-        </button>
-      </div>
+          <button
+            type="button"
+            className="btn"
+            onClick={clearFilters}
+            disabled={!hasFilters}
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : null}
 
       {state === 'loading' ? <p className="muted">Loading queue…</p> : null}
 
@@ -185,114 +190,51 @@ export function StaffPage() {
       ) : null}
 
       {state === 'ready' && items.length > 0 ? (
-        <>
-          <ul className="staff-card-list">
-            {items.map((item) => (
-              <li key={item.id}>
-                <Link className="card staff-card-link" to={`/incidents/${item.id}`}>
-                  <div className="staff-card-top">
-                    <strong>
-                      #{item.code} · {categoryLabel(item.category)}
-                    </strong>
-                    <span className="badge">{statusLabel(item.status)}</span>
+        <ul className="staff-card-list">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link className="card staff-card-link" to={`/incidents/${item.id}`}>
+                <div className="staff-card-top">
+                  <strong>
+                    #{item.code} · {categoryLabel(item.category)}
+                  </strong>
+                  <span className="badge">{statusLabel(item.status)}</span>
+                </div>
+                <div className="staff-badges">
+                  <span className={severityBadgeClass(item.severity)}>
+                    {severityLabel(item.severity)}
+                  </span>
+                  {item.overdue ? (
+                    <span className="badge staff-badge-danger">Overdue</span>
+                  ) : null}
+                  {item.reopenCount >= 2 ? (
+                    <span className="badge staff-badge-danger">Escalated</span>
+                  ) : null}
+                </div>
+                <dl className="staff-meta">
+                  <div className="staff-meta-item">
+                    <dt className="muted">Location</dt>
+                    <dd style={{ margin: 0 }}>{locationLabel(item)}</dd>
                   </div>
-                  <div className="staff-badges">
-                    <span className={severityBadgeClass(item.severity)}>{item.severity}</span>
-                    {item.overdue ? (
-                      <span className="badge staff-badge-danger">Overdue</span>
-                    ) : null}
-                    {item.reopenCount >= 2 ? (
-                      <span className="badge staff-badge-danger">Escalated</span>
-                    ) : null}
+                  <div className="staff-meta-item">
+                    <dt className="muted">Age</dt>
+                    <dd style={{ margin: 0 }}>{formatAgeHours(item.ageHours)}</dd>
                   </div>
-                  <dl className="staff-meta">
-                    <div className="staff-meta-item">
-                      <dt className="muted">Location</dt>
-                      <dd style={{ margin: 0 }}>{locationLabel(item)}</dd>
-                    </div>
-                    <div className="staff-meta-item">
-                      <dt className="muted">Age</dt>
-                      <dd style={{ margin: 0 }}>{formatAgeHours(item.ageHours)}</dd>
-                    </div>
-                    <div className="staff-meta-item">
-                      <dt className="muted">Due</dt>
-                      <dd style={{ margin: 0 }}>{formatKolkata(item.dueAt)}</dd>
-                    </div>
-                    <div className="staff-meta-item">
-                      <dt className="muted">Supporters / Related</dt>
-                      <dd style={{ margin: 0 }}>
-                        {item.supporterCount} / {item.relatedCount}
-                      </dd>
-                    </div>
-                  </dl>
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <div className="card staff-table-wrap">
-            <table className="staff-table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Category</th>
-                  <th>Severity</th>
-                  <th>Status</th>
-                  <th>Location</th>
-                  <th>Age</th>
-                  <th>Due</th>
-                  <th>Supporters</th>
-                  <th>Related</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="staff-row-link"
-                    onClick={() => navigate(`/incidents/${item.id}`)}
-                  >
-                    <td>
-                      <Link
-                        className="staff-table-link"
-                        to={`/incidents/${item.id}`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        #{item.code}
-                      </Link>
-                    </td>
-                    <td>{categoryLabel(item.category)}</td>
-                    <td>
-                      <span className={severityBadgeClass(item.severity)}>{item.severity}</span>
-                    </td>
-                    <td>
-                      <span className="badge">{statusLabel(item.status)}</span>
-                      {item.reopenCount >= 2 ? (
-                        <>
-                          {' '}
-                          <span className="badge staff-badge-danger">Escalated</span>
-                        </>
-                      ) : null}
-                    </td>
-                    <td>{locationLabel(item)}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{formatAgeHours(item.ageHours)}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {formatKolkata(item.dueAt)}
-                      {item.overdue ? (
-                        <>
-                          {' '}
-                          <span className="badge staff-badge-danger">Overdue</span>
-                        </>
-                      ) : null}
-                    </td>
-                    <td>{item.supporterCount}</td>
-                    <td>{item.relatedCount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+                  <div className="staff-meta-item">
+                    <dt className="muted">Due</dt>
+                    <dd style={{ margin: 0 }}>{formatKolkata(item.dueAt)}</dd>
+                  </div>
+                  <div className="staff-meta-item">
+                    <dt className="muted">Supporters / Related</dt>
+                    <dd style={{ margin: 0 }}>
+                      {item.supporterCount} / {item.relatedCount}
+                    </dd>
+                  </div>
+                </dl>
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </main>
   );

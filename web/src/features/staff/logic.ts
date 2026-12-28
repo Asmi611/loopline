@@ -53,6 +53,20 @@ const ASSIGN_STATUSES: readonly Status[] = [
 const START_STATUSES: readonly Status[] = ['assigned', 'waiting'];
 const NEED_PART_STATUSES: readonly Status[] = ['assigned', 'in_progress'];
 const DONE_STATUSES: readonly Status[] = ['assigned', 'in_progress', 'waiting'];
+const HIDE_LINK_STATUSES: readonly Status[] = [
+  'awaiting_confirmation',
+  'verified_closed',
+  'closed_unverified',
+];
+
+const SEVERITY_MAP: Record<string, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  severe: 'Severe',
+};
+
+export type PrimaryStaffAction = 'acknowledge' | 'assign' | 'start' | 'done' | null;
 
 export function statusLabel(status: Status): string {
   return STATUS_MAP[status] ?? status;
@@ -60,6 +74,22 @@ export function statusLabel(status: Status): string {
 
 export function categoryLabel(category: string): string {
   return CATEGORY_MAP[category] ?? category;
+}
+
+export function severityLabel(severity: string): string {
+  return SEVERITY_MAP[severity] ?? severity;
+}
+
+export function shouldShowIssuedLink(status: Status): boolean {
+  return !HIDE_LINK_STATUSES.includes(status);
+}
+
+export function primaryStaffAction(status: Status): PrimaryStaffAction {
+  if (status === 'open' || status === 'reopened') return 'acknowledge';
+  if (status === 'acknowledged') return 'assign';
+  if (status === 'assigned' || status === 'waiting') return 'start';
+  if (status === 'in_progress') return 'done';
+  return null;
 }
 
 export function canUseStaffActions(role: Role | null): role is 'warden' | 'admin' {

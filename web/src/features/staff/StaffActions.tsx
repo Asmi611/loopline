@@ -14,8 +14,10 @@ import {
   buildWhatsAppUrl,
   canUseStaffActions,
   legalActions,
+  primaryStaffAction,
   resolveDateIso,
   resolveDueAtIso,
+  shouldShowIssuedLink,
   staffErrorMessage,
 } from './logic';
 import './staff.css';
@@ -93,8 +95,11 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
   }
 
   const actions = legalActions(role, incident.status);
-  const activeLink = issuedLink && issuedLink.incidentId === incident.id ? issuedLink : null;
-  const showRevoke = incident.workerName !== null || activeLink !== null;
+  const primary = primaryStaffAction(incident.status);
+  const hasIssuedForThis = issuedLink !== null && issuedLink.incidentId === incident.id;
+  const activeLink =
+    hasIssuedForThis && shouldShowIssuedLink(incident.status) ? issuedLink : null;
+  const showRevoke = incident.workerName !== null || hasIssuedForThis;
   const hasAnyAction =
     actions.acknowledge ||
     actions.assign ||
@@ -178,7 +183,7 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
         setOpenForm(null);
         setWorkerName('');
         setCustomDue('');
-        setNoticeText('Worker assigned. Share the one-time link below.');
+        setNoticeText('Worker assigned. Share the one-time link above.');
         onChanged();
       },
       'Could not assign this incident.',
@@ -190,6 +195,10 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
       action,
       async () => {
         await updateStaffStatus(incident.id, { version: incident.version, action });
+        if (action === 'done') {
+          setIssuedLink(null);
+          setCopyMessage(null);
+        }
         setOpenForm(null);
         setNoticeText(doneText);
         onChanged();
@@ -317,7 +326,7 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
         {actions.acknowledge ? (
           <button
             type="button"
-            className="btn btn-primary"
+            className={primary === 'acknowledge' ? 'btn btn-primary' : 'btn'}
             disabled={busy}
             onClick={onAcknowledge}
           >
@@ -328,7 +337,7 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
         {actions.assign ? (
           <button
             type="button"
-            className={actions.acknowledge ? 'btn' : 'btn btn-primary'}
+            className={primary === 'assign' ? 'btn btn-primary' : 'btn'}
             disabled={busy}
             onClick={() => {
               setErrorText(null);
@@ -342,7 +351,7 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
         {actions.start ? (
           <button
             type="button"
-            className="btn btn-primary"
+            className={primary === 'start' ? 'btn btn-primary' : 'btn'}
             disabled={busy}
             onClick={() => onSimpleStatus('start', 'Marked as in progress.')}
           >
@@ -367,7 +376,7 @@ export function StaffActions({ incident, onChanged }: StaffActionsProps) {
         {actions.done ? (
           <button
             type="button"
-            className="btn btn-primary"
+            className={primary === 'done' ? 'btn btn-primary' : 'btn'}
             disabled={busy}
             onClick={() => onSimpleStatus('done', 'Marked done. Waiting for resident confirmation.')}
           >
