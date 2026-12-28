@@ -10,6 +10,16 @@ export interface AffectedButtonProps {
 
 const CLOSED_STATUSES = ['verified_closed', 'closed_unverified'];
 
+/**
+ * The server shows reporterName only to staff and to the reporter (dto.ts).
+ * Staff cannot report, so a non-reporter with a reporter name is staff.
+ * This stays true even when viewerRole() guesses the wrong role from a
+ * stale session cookie.
+ */
+function looksLikeStaff(incident: IncidentDTO): boolean {
+  return !incident.isReporter && !incident.isSupporter && incident.reporterName !== null;
+}
+
 function messageFor(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 404) return 'This incident was not found.';
@@ -46,7 +56,7 @@ export function AffectedButton({ incident, onChanged }: AffectedButtonProps) {
 
   const count = incident.supporterCount;
   const countText = `${count} ${count === 1 ? 'resident is' : 'residents are'} affected`;
-  const staff = role === 'warden' || role === 'admin';
+  const staff = role === 'warden' || role === 'admin' || looksLikeStaff(incident);
   const disabled = busy || incident.isReporter || incident.isSupporter;
 
   async function send() {
