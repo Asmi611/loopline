@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import { requireAuth, requireRole } from '../../core/auth.js';
 import { AppError } from '../../core/errors.js';
@@ -10,6 +11,29 @@ export const router = Router();
 // Mounted at /api/attachments in app.ts, so the full paths are
 // POST /api/attachments/incidents/:id, GET /api/attachments/incidents/:id
 // and GET /api/attachments/:id.
+
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+
+/**
+ * 10 photo uploads per user per 10 minutes.
+ * core/limit.ts counts by IP, so this route builds its own limiter on the user id.
+ * Same error shape as core/limit.ts.
+ */
+export const uploadLimiter = rateLimit({
+  windowMs: TEN_MINUTES_MS,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  // requireAuth runs first, so req.user is always set here.
+  keyGenerator: (req: Request) => req.user?.id ?? 'anonymous',
+  message: {
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many photo uploads. Wait a few minutes and try again.',
+    },
+  },
+  validate: { keyGeneratorIpFallback: false },
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -42,6 +66,7 @@ router.post(
   '/incidents/:id',
   requireAuth,
   requireRole('resident'),
+  uploadLimiter,
   uploadOne,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
