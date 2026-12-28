@@ -138,8 +138,10 @@ function toSummary(row: IncidentViewRow, viewer: Viewer): IncidentDTO {
 }
 
 /**
- * Up to 5 recent incidents with the same category and, when given, the same
- * location, mess or meal. Results are summaries only.
+ * Up to 5 incidents from the last 14 days that are still open. Matches the
+ * same category AND either the same location block or the same mess and meal.
+ * With neither a locationId nor both messId and meal, the result is empty.
+ * Results are summaries only.
  */
 export async function findSimilar(options: {
   query: unknown;
@@ -147,24 +149,26 @@ export async function findSimilar(options: {
 }): Promise<IncidentDTO[]> {
   const query = parseSimilarQuery(options.query);
   const params: unknown[] = [options.viewer.id, query.category];
-  const where = ['i.category = $2'];
+  const matches: string[] = [];
 
   if (query.locationId) {
     params.push(query.locationId);
-    where.push(`i.location_id = $${params.length}`);
+    matches.push(`l.block = (select loc.block from locations loc where loc.id = $${params.length})`);
   }
-  if (query.messId) {
+  if (query.messId && query.meal) {
     params.push(query.messId);
-    where.push(`i.mess_id = $${params.length}`);
-  }
-  if (query.meal) {
+    const messParam = `$${params.length}`;
     params.push(query.meal);
-    where.push(`i.meal = $${params.length}`);
+    matches.push(`(i.mess_id = ${messParam} and i.meal = $${params.length})`);
   }
+  if (matches.length === 0) return [];
 
   const { rows } = await pool.query<IncidentViewRow>(
     `${SUMMARY_COLUMNS}
-     where ${where.join(' and ')}
+     where i.category = $2
+       and i.status not in ('verified_closed', 'closed_unverified')
+       and i.occurred_at >= now() - interval '14 days'
+       and (${matches.join(' or ')})
      order by i.created_at desc, i.id desc
      limit 5`,
     params,
