@@ -5,6 +5,7 @@ import { toIncidentDTO } from '../../core/dto.js';
 import type { IncidentViewRow, Viewer } from '../../core/dto.js';
 import { AppError } from '../../core/errors.js';
 import { applyTransition } from '../../core/stateMachine.js';
+import { generateWorkerToken, hashWorkerToken } from '../worker/service.js';
 
 const STATUSES = [
   'open',
@@ -31,6 +32,9 @@ const CATEGORIES = [
 
 const STAFF_STATUS_ACTIONS = ['start', 'need_part', 'done'] as const;
 const REASON_MAX = 1000;
+const WORKER_NAME_MAX = 120;
+const DEFAULT_WORKER_LINK_HOURS = 24;
+const DEFAULT_APP_URL = 'http://localhost:5173';
 const NO_NUL_MESSAGE = 'Use plain text. A NUL character is not allowed.';
 
 function hasNoNul(value: string): boolean {
@@ -87,6 +91,31 @@ export const acknowledgeSchema = z.object({
 
 export type AcknowledgeInput = z.infer<typeof acknowledgeSchema>;
 
+export const assignSchema = z.object({
+  version: versionField,
+  workerName: z
+    .string()
+    .trim()
+    .min(1, 'Worker name is required.')
+    .max(WORKER_NAME_MAX, 'Keep the worker name under 120 characters.')
+    .refine(hasNoNul, NO_NUL_MESSAGE),
+  dueAt: z.iso
+    .datetime({ offset: true })
+    .refine((value) => Date.parse(value) > Date.now(), 'dueAt must be in the future.'),
+});
+
+export type AssignInput = z.infer<typeof assignSchema>;
+
+export interface AssignResult {
+  incident: IncidentDTO;
+  workerUrl: string;
+}
+
+export interface RevokeLinkResult {
+  ok: true;
+  revokedCount: number;
+}
+
 export const statusSchema = z
   .object({
     version: versionField,
@@ -135,6 +164,22 @@ export function parseIncidentId(value: unknown): string {
 
 export function parseAcknowledgeBody(body: unknown): AcknowledgeInput {
   return parseWithSchema(acknowledgeSchema, body);
+}
+
+export function parseAssignBody(body: unknown): AssignInput {
+  return parseWithSchema(assignSchema, body);
+}
+
+function getWorkerLinkHours(): number {
+  const raw = process.env.WORKER_LINK_HOURS?.trim();
+  if (!raw) return DEFAULT_WORKER_LINK_HOURS;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_WORKER_LINK_HOURS;
+  return parsed;
+}
+
+function getAppBaseUrl(): string {
+  return (process.env.APP_URL?.trim() || DEFAULT_APP_URL).replace(/\/+$/, '');
 }
 
 export function parseStatusBody(body: unknown): StatusInput {
@@ -262,6 +307,77 @@ export async function acknowledgeIncident(options: {
   });
 
   return loadDto(incidentId, user);
+}
+
+/**
+ * Assign an incident to a worker and issue a one-ticket link (returned once).
+ * applyTransition locks the incident row and revokes older active assignments
+ * in the same transaction; only the SHA-256 hash of the token is stored.
+ * The caller emits 'incident.transitioned' after this returns.
+ */
+export async function assignIncident(options: {
+  rawIncidentId: unknown;
+  body: unknown;
+  user: StaffUser;
+}): Promise<AssignResult> {
+  const incidentId = parseIncidentId(options.rawIncidentId);
+  const input = parseAssignBody(options.body);
+  const { user } = options;
+
+  const token = generateWorkerToken();
+  const tokenHash = hashWorkerToken(token);
+  const linkHours = getWorkerLinkHours();
+
+  await withTx(async (client) => {
+    await applyTransition(client, {
+      incidentId,
+      action: 'assign',
+      actor: { id: user.id, role: user.role, label: user.name },
+      expectedVersion: input.version,
+      meta: {
+        workerName: input.workerName,
+        dueAt: input.dueAt,
+      },
+    });
+
+    await client.query(
+      `insert into assignments (incident_id, worker_name, token_hash, expires_at, created_by)
+       values ($1, $2, $3, now() + ($4::double precision * interval '1 hour'), $5)`,
+      [incidentId, input.workerName, tokenHash, linkHours, user.id],
+    );
+  });
+
+  const incident = await loadDto(incidentId, user);
+  const workerUrl = `${getAppBaseUrl()}/w#${token}`;
+
+  return { incident, workerUrl };
+}
+
+/**
+ * Revoke all active worker links for an incident.
+ * Locks the incident row FOR UPDATE first to match assign/reopen/worker lock order.
+ */
+export async function revokeIncidentLink(options: {
+  rawIncidentId: unknown;
+}): Promise<RevokeLinkResult> {
+  const incidentId = parseIncidentId(options.rawIncidentId);
+
+  return withTx(async (client) => {
+    const found = await client.query<{ id: string }>(
+      'select id from incidents where id = $1 for update',
+      [incidentId],
+    );
+    if (!found.rows[0]) {
+      throw new AppError(404, 'NOT_FOUND', 'Incident not found.');
+    }
+
+    const result = await client.query(
+      'update assignments set revoked_at = now() where incident_id = $1 and revoked_at is null',
+      [incidentId],
+    );
+
+    return { ok: true, revokedCount: result.rowCount ?? 0 };
+  });
 }
 
 /**
