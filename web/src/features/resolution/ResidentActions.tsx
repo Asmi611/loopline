@@ -78,7 +78,7 @@ export function ResidentActions({ incident, onChanged }: ResidentActionsProps) {
       )}
 
       {error ? (
-        <p className="error" role="alert" style={{ margin: '0 0 8px' }}>
+        <p id="reopen-error" className="error" role="alert" style={{ margin: '0 0 8px' }}>
           {error}
         </p>
       ) : null}
