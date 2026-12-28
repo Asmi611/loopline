@@ -28,7 +28,7 @@ function reopenRequest(user: TestUser, incidentId: string, body: Record<string, 
 async function addSupporter(incidentId: string, userId: string): Promise<void> {
   await pool.query(
     'insert into incident_supporters (incident_id, user_id) values ($1, $2)',
-    [userId, incidentId],
+    [incidentId, userId],
   );
 }
 
