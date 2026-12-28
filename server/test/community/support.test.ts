@@ -147,6 +147,25 @@ describe('POST /api/community/incidents/:id/support', () => {
   );
 
   it(
+    'gives wardens and admins the detail with isReporter false and isSupporter false',
+    async () => {
+      const reporter = await makeUser('resident');
+      const incident = await makeIncident({ created_by: reporter.id });
+
+      for (const staffRole of ['warden', 'admin'] as const) {
+        const staff = await makeUser(staffRole);
+        const res = await agentFor(staff).get(`/api/incidents/${incident.id}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.isReporter).toBe(false);
+        expect(res.body.isSupporter).toBe(false);
+        expect(res.body.supporterCount).toBe(0);
+      }
+    },
+    TIMEOUT,
+  );
+
+  it(
     'rejects a closed incident with 409 BAD_STATE',
     async () => {
       for (const status of ['verified_closed', 'closed_unverified'] as const) {
