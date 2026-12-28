@@ -5,7 +5,7 @@ Built for the Lambda Hackathon (Dev Duel, IIT Hyderabad) · Theme: *Beyond the G
 
 > **Not an emergency service:** Loopline is for routine hostel and mess issue tracking. For medical, fire, or urgent safety emergencies, contact campus emergency services directly.
 
-- **Live link:** `[VERIFY]`
+- **Live link:** https://loopline-48fn.onrender.com
 - **Demo video:** `[VERIFY]`
 - **Repository:** https://github.com/Asmi611/loopline
 
