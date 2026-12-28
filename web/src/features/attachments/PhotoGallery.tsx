@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ApiError } from '../../lib/api';
 import { fetchAttachmentBlob, fetchAttachmentList } from './api';
 
 export interface PhotoGalleryProps {
@@ -17,14 +18,19 @@ interface Shown {
 export function PhotoGallery({ incidentId }: PhotoGalleryProps) {
   const [photos, setPhotos] = useState<Shown[]>([]);
 
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
+    setPhotos([]);
+    setState('loading');
     const urls: string[] = [];
 
     async function load() {
       try {
         const list = await fetchAttachmentList(incidentId);
-        if (!live || list.length === 0) return;
+        if (!live) return;
         const shown: Shown[] = [];
         for (const item of list) {
           try {
@@ -37,9 +43,13 @@ export function PhotoGallery({ incidentId }: PhotoGalleryProps) {
             // A photo that fails to load is skipped; the rest still show.
           }
         }
-        if (live) setPhotos(shown);
-      } catch {
-        // 404/403/network: no photos to show.
+        if (!live) return;
+        setPhotos(shown);
+        setState(shown.length < list.length ? 'error' : 'ready');
+      } catch (err) {
+        // 404 means this viewer may not see photos: show nothing.
+        const hidden = err instanceof ApiError && err.status === 404;
+        if (live) setState(hidden ? 'ready' : 'error');
       }
     }
 
@@ -48,9 +58,9 @@ export function PhotoGallery({ incidentId }: PhotoGalleryProps) {
       live = false;
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [incidentId]);
+  }, [incidentId, attempt]);
 
-  if (photos.length === 0) return null;
+  if (state === 'ready' && photos.length === 0) return null;
 
   return (
     <div className="card">
@@ -58,6 +68,17 @@ export function PhotoGallery({ incidentId }: PhotoGalleryProps) {
       <p className="muted" style={{ margin: '0 0 8px', fontSize: '0.9rem' }}>
         Private to staff, the reporter and supporters.
       </p>
+      {state === 'loading' ? <p className="muted">Loading photos…</p> : null}
+      {state === 'error' ? (
+        <div>
+          <p className="error" role="alert">
+            Could not load the photos.
+          </p>
+          <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      ) : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {photos.map((photo, index) => (
           <a

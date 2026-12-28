@@ -228,7 +228,8 @@ export function AffectedButton({ incident, onChanged }: AffectedButtonProps) {
         </p>
       ) : null}
 
-      {role === 'resident' ? (
+      {/* Staff returned above. Do not require role === 'resident': the role is
+          unknown until GET /api/auth/me exists. The server checks it anyway. */}
         <button
           type="button"
           className="btn btn-primary"
@@ -244,7 +245,6 @@ export function AffectedButton({ incident, onChanged }: AffectedButtonProps) {
                 ? 'You are affected too'
                 : "I'm affected too"}
         </button>
-      ) : null}
     </div>
   );
 }

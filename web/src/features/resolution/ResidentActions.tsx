@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { IncidentDTO } from '../../../../shared/contract';
+import { useEffect, useState } from 'react';
+import type { EventDTO, IncidentDTO } from '../../../../shared/contract';
 import { ApiError, api } from '../../lib/api';
 
 export interface ResidentActionsProps {
@@ -10,6 +10,7 @@ export interface ResidentActionsProps {
 type Mode = 'idle' | 'reopen';
 
 const REASON_MAX = 1000;
+const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 function messageFor(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
@@ -26,10 +27,34 @@ export function ResidentActions({ incident, onChanged }: ResidentActionsProps) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  // Reopen after unverified closure is allowed for 7 days. The closing time is
+  // only in the timeline. Unknown time means no button; the server also checks.
+  const [windowOpen, setWindowOpen] = useState(false);
+  const needsClosingTime = incident.isReporter && incident.status === 'closed_unverified';
+
+  useEffect(() => {
+    setWindowOpen(false);
+    if (!needsClosingTime) return;
+    let live = true;
+    api<EventDTO[]>(`/api/incidents/${incident.id}/events`)
+      .then((list) => {
+        const closed = list
+          .filter((event) => event.newState === 'closed_unverified' && event.action !== 'flag')
+          .map((event) => Date.parse(event.createdAt));
+        if (live && closed.length > 0) {
+          setWindowOpen(Date.now() - Math.max(...closed) <= REOPEN_WINDOW_MS);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [incident.id, needsClosingTime]);
+
   if (!incident.isReporter) return null;
 
   const canConfirmOrReopen = incident.status === 'awaiting_confirmation';
-  const canReopenClosed = incident.status === 'closed_unverified';
+  const canReopenClosed = incident.status === 'closed_unverified' && windowOpen;
   if (!canConfirmOrReopen && !canReopenClosed) return null;
 
   async function send(action: 'confirm' | 'reopen') {
