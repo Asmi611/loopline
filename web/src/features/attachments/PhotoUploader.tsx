@@ -148,7 +148,7 @@ export function PhotoUploader({ onChange }: PhotoUploaderProps) {
         multiple
         disabled={busy || items.length >= MAX_FILES}
         onChange={(e) => void onPick(e.target.files)}
-        style={{ marginBottom: 8 }}
+        style={{ marginBottom: 8, minHeight: 44, maxWidth: '100%' }}
       />
       <p className="muted" style={{ margin: '0 0 8px', fontSize: '0.9rem' }}>
         Each photo is resized and saved as JPEG without location data. Limit: 2 MB each.
@@ -180,7 +180,7 @@ export function PhotoUploader({ onChange }: PhotoUploaderProps) {
               <button
                 type="button"
                 className="btn"
-                style={{ width: '100%', minHeight: 36, marginTop: 4 }}
+                style={{ width: '100%', minHeight: 44, marginTop: 4 }}
                 onClick={() => remove(index)}
                 disabled={busy}
               >

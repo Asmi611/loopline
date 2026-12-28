@@ -61,7 +61,7 @@ export function SimilarIssues({ category, locationId, messId, meal }: SimilarIss
   if (!category || items.length === 0) return null;
 
   async function support(item: IncidentDTO) {
-    if (busyId || item.isSupporter) return;
+    if (busyId || item.isSupporter || item.isReporter) return;
     setBusyId(item.id);
     setErrors((old) => {
       const next = { ...old };
@@ -98,7 +98,10 @@ export function SimilarIssues({ category, locationId, messId, meal }: SimilarIss
         {items.map((item) => (
           <li key={item.id} style={{ marginBottom: 10 }}>
             <div>
-              <Link to={`/incidents/${item.id}`}>
+              <Link
+                to={`/incidents/${item.id}`}
+                style={{ display: 'inline-block', minHeight: 44, paddingTop: 10 }}
+              >
                 #{item.code} · {item.category}
                 {item.locationText ? ` · ${item.locationText}` : ''}
                 {item.messName ? ` · ${item.messName}` : ''}
@@ -113,13 +116,15 @@ export function SimilarIssues({ category, locationId, messId, meal }: SimilarIss
             <button
               type="button"
               className="btn"
-              style={{ width: '100%', minHeight: 40, marginTop: 4 }}
+              style={{ width: '100%', minHeight: 44, marginTop: 4 }}
               onClick={() => void support(item)}
-              disabled={busyId === item.id || item.isSupporter}
+              disabled={busyId !== null || item.isSupporter || item.isReporter}
             >
               {busyId === item.id
                 ? 'Adding…'
-                : item.isSupporter
+                : item.isReporter
+                  ? 'You reported this'
+                  : item.isSupporter
                   ? 'You are affected too'
                   : "I'm affected too"}
             </button>
