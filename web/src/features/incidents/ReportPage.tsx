@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError } from '../../lib/api';
+import { ApiError, STUB_MODE } from '../../lib/api';
 import { PhotoUploader } from '../attachments/PhotoUploader';
 import { uploadFiles } from '../attachments/uploadFiles';
 import { SimilarIssues } from '../community/SimilarIssues';
@@ -126,13 +126,17 @@ export function ReportPage() {
       })
       .catch((err: unknown) => {
         if (!live) return;
+        if (!STUB_MODE && err instanceof ApiError && err.status === 401) {
+          navigate('/login', { replace: true });
+          return;
+        }
         setMetaState('error');
         setMetaError(messageFor(err, 'Could not load locations. Tap Retry.'));
       });
     return () => {
       live = false;
     };
-  }, [metaAttempt]);
+  }, [metaAttempt, navigate]);
 
   const isFood = category === 'food';
 
@@ -228,6 +232,10 @@ export function ReportPage() {
       }
     } catch (err) {
       setBusy(false);
+      if (!STUB_MODE && err instanceof ApiError && err.status === 401) {
+        navigate('/login', { replace: true });
+        return;
+      }
       setSubmitError(messageFor(err, 'Something went wrong. Tap Retry.'));
     }
   }
