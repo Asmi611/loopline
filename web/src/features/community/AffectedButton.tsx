@@ -22,26 +22,14 @@ export function AffectedButton({ incident, onChanged }: AffectedButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // The reporter cannot support their own incident.
-  if (incident.isReporter) return null;
   if (CLOSED_STATUSES.includes(incident.status)) return null;
 
   const count = incident.supporterCount;
   const countText = `${count} ${count === 1 ? 'resident is' : 'residents are'} affected`;
-
-  if (incident.isSupporter) {
-    return (
-      <div className="card">
-        <p style={{ margin: 0 }}>
-          <strong>You are affected too.</strong>{' '}
-          <span className="muted">{countText}.</span>
-        </p>
-      </div>
-    );
-  }
+  const disabled = busy || incident.isReporter || incident.isSupporter;
 
   async function send() {
-    if (busy) return;
+    if (disabled) return;
     setBusy(true);
     setError(null);
     try {
@@ -59,7 +47,12 @@ export function AffectedButton({ incident, onChanged }: AffectedButtonProps) {
   return (
     <div className="card">
       <p className="muted" style={{ margin: '0 0 8px' }}>
-        {countText}. Add your voice so the warden sees how many residents are affected.
+        {countText}.{' '}
+        {incident.isReporter
+          ? 'You reported this. The reporter cannot add support.'
+          : incident.isSupporter
+            ? 'You are affected too.'
+            : 'Add your voice so the warden sees how many residents are affected.'}
       </p>
 
       {error ? (
@@ -73,9 +66,9 @@ export function AffectedButton({ incident, onChanged }: AffectedButtonProps) {
         className="btn btn-primary"
         style={{ width: '100%', minHeight: 44 }}
         onClick={() => void send()}
-        disabled={busy}
+        disabled={disabled}
       >
-        {busy ? 'Adding…' : "I'm affected too"}
+        {busy ? 'Adding…' : incident.isSupporter ? 'You are affected too' : "I'm affected too"}
       </button>
     </div>
   );
