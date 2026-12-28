@@ -3,7 +3,15 @@ import request from 'supertest';
 import { app } from '../../src/app.js';
 import { pool } from '../../src/core/db.js';
 import { events } from '../../src/core/events.js';
-import { asUser, makeIncident, makeLocation, makeMess, makeUser, resetDb } from '../factories.js';
+import {
+  asUser,
+  makeAssignment,
+  makeIncident,
+  makeLocation,
+  makeMess,
+  makeUser,
+  resetDb,
+} from '../factories.js';
 import type { TestUser } from '../factories.js';
 
 const TIMEOUT = 30_000;
@@ -97,6 +105,27 @@ describe('POST /api/community/incidents/:id/support', () => {
       expect(res.body.supporterCount).toBe(2);
       expect((await supporterIds(incident.id)).sort()).toEqual([one.id, two.id].sort());
       expect(supported).toEqual([incident.id, incident.id]);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'handles 10 parallel support calls by one user: one row, one count, one event',
+    async () => {
+      const reporter = await makeUser('resident');
+      const supporter = await makeUser('resident');
+      const incident = await makeIncident({ created_by: reporter.id });
+
+      const results = await Promise.all(
+        Array.from({ length: 10 }, () => supportRequest(supporter, incident.id)),
+      );
+
+      for (const res of results) {
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ supporterCount: 1 });
+      }
+      expect(await supporterIds(incident.id)).toEqual([supporter.id]);
+      expect(supported).toEqual([incident.id]);
     },
     TIMEOUT,
   );
@@ -244,6 +273,103 @@ describe('GET /api/community/similar', () => {
       expect(res.body[0].id).toBe(lunch.id);
       expect(res.body[0].supporterCount).toBe(0);
       expect(res.body[0].isSupporter).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'returns no description, room or names in a summary',
+    async () => {
+      const viewer = await makeUser('resident');
+      const reporter = await makeUser('resident', { name: 'Secret Reporter' });
+      const owner = await makeUser('warden', { name: 'Owner Warden' });
+      const place = await makeLocation({ block: 'Block A', floor: '2', room: '212' });
+      const incident = await makeIncident({
+        category: 'plumbing',
+        description: 'Private description text',
+        location_id: place.id,
+        owner_id: owner.id,
+        created_by: reporter.id,
+      });
+      await makeAssignment(incident.id, { workerName: 'Worker Person' });
+
+      const res = await similarRequest(viewer, { category: 'plumbing', locationId: place.id });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(1);
+      const item = res.body[0];
+      expect(item.description).toBe('');
+      expect(item.locationId).toBeNull();
+      expect(item.locationText).toBe('Block A, Floor 2');
+      expect(item.ownerName).toBeNull();
+      expect(item.workerName).toBeNull();
+      expect(item.reporterName).toBeNull();
+
+      const raw = JSON.stringify(res.body);
+      expect(raw).not.toContain('Private description text');
+      expect(raw).not.toContain('212');
+      expect(raw).not.toContain('Secret Reporter');
+      expect(raw).not.toContain('Owner Warden');
+      expect(raw).not.toContain('Worker Person');
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'excludes old and closed incidents',
+    async () => {
+      const viewer = await makeUser('resident');
+      const place = await makeLocation({ block: 'Block A', floor: '1', room: '101' });
+      const day = 24 * 60 * 60 * 1000;
+      const recent = await makeIncident({
+        category: 'plumbing',
+        location_id: place.id,
+        occurred_at: new Date(Date.now() - 2 * day).toISOString(),
+      });
+      const fresh = await makeIncident({
+        category: 'plumbing',
+        location_id: place.id,
+        occurred_at: new Date(Date.now() - 13 * day).toISOString(),
+      });
+      await makeIncident({
+        category: 'plumbing',
+        location_id: place.id,
+        occurred_at: new Date(Date.now() - 15 * day).toISOString(),
+      });
+      await makeIncident(
+        { category: 'plumbing', location_id: place.id },
+        { status: 'verified_closed' },
+      );
+      await makeIncident(
+        { category: 'plumbing', location_id: place.id },
+        { status: 'closed_unverified' },
+      );
+
+      const res = await similarRequest(viewer, { category: 'plumbing', locationId: place.id });
+
+      expect(res.status).toBe(200);
+      const ids = res.body.map((item: { id: string }) => item.id);
+      expect(ids.sort()).toEqual([recent.id, fresh.id].sort());
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'returns nothing without a locationId or both messId and meal',
+    async () => {
+      const viewer = await makeUser('resident');
+      const place = await makeLocation({ block: 'Block A', floor: '1', room: '101' });
+      const mess = await makeMess('North Mess');
+      await makeIncident({ category: 'plumbing', location_id: place.id });
+      await makeIncident({ category: 'food', mess_id: mess.id, meal: 'lunch' });
+
+      const categoryOnly = await similarRequest(viewer, { category: 'plumbing' });
+      expect(categoryOnly.status).toBe(200);
+      expect(categoryOnly.body).toEqual([]);
+
+      const messOnly = await similarRequest(viewer, { category: 'food', messId: mess.id });
+      expect(messOnly.status).toBe(200);
+      expect(messOnly.body).toEqual([]);
     },
     TIMEOUT,
   );
