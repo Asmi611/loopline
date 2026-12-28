@@ -39,6 +39,11 @@ async function userById(id: string): Promise<AuthUser | null> {
   return rows[0] ?? null;
 }
 
+/** Stub mode is local only: it must never run in production. */
+function stubModeEnabled(): boolean {
+  return process.env.AUTH_STUB === '1' && process.env.NODE_ENV !== 'production';
+}
+
 async function userByEmail(email: string): Promise<AuthUser | null> {
   const { rows } = await pool.query<AuthUser>(
     'select id, name, role, block from users where email = $1',
@@ -53,6 +58,18 @@ export async function requireAuth(
   next: NextFunction,
 ): Promise<void> {
   try {
+    // In stub mode the demo header wins over an old sid cookie, so the user switcher works.
+    const stubUser = req.header('X-Demo-User');
+    if (stubModeEnabled() && stubUser) {
+      const user = await userByEmail(stubUser);
+      if (user) {
+        req.user = user;
+        next();
+        return;
+      }
+      // Unknown demo email: fall back to the cookie below.
+    }
+
     const token = (req.cookies as Record<string, string | undefined> | undefined)?.[COOKIE];
     if (token) {
       try {
@@ -67,17 +84,7 @@ export async function requireAuth(
           }
         }
       } catch {
-        // fall through to the stub check
-      }
-    }
-
-    const stubUser = req.header('X-Demo-User');
-    if (process.env.AUTH_STUB === '1' && process.env.NODE_ENV !== 'production' && stubUser) {
-      const user = await userByEmail(stubUser);
-      if (user) {
-        req.user = user;
-        next();
-        return;
+        // Bad or expired token: fall through to 401.
       }
     }
 
