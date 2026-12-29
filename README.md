@@ -115,6 +115,13 @@ Open `http://localhost:5173`.
 | `CONFIRM_TIMEOUT_HOURS` | Hours before `awaiting_confirmation` becomes `closed_unverified` (default `48`) |
 | `WORKER_LINK_HOURS` | Worker token expiry in hours (default `24`) |
 
+### Production Deployment Settings (Render Free)
+
+- **Hosting & proxy:** Render Free Web Service (`1` instance behind Render's reverse proxy; `trust proxy` is not set in `server/src/app.ts`).
+- **Environment on Render:** `APP_URL=https://loopline-48fn.onrender.com`, `NODE_ENV=production`, `SESSION_SECRET` & `JOB_SECRET` set to 64-char random values, `WORKER_LINK_HOURS` unset (defaults to `24` hours).
+- **Stub auth:** `AUTH_STUB` and `VITE_AUTH_STUB` are **not set** in production (`X-Demo-User` returns `401`).
+- **Customisation & deployment:** `WORKER_LINK_HOURS` (24h default), `APP_URL`, `JOB_SECRET`, and `AUTH_STUB` / `VITE_AUTH_STUB` off are verified on Render; `cron-job.org` ticks `/api/jobs/tick` every 10 minutes.
+
 ### Synthetic Demo Accounts (`npm run db:seed`)
 
 Password for all demo accounts: `demo1234`

@@ -27,6 +27,22 @@ interface RepeatResponse {
   }>;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  open: 'Open',
+  acknowledged: 'Acknowledged',
+  assigned: 'Assigned',
+  in_progress: 'In progress',
+  waiting: 'Waiting',
+  awaiting_confirmation: 'Awaiting confirmation',
+  verified_closed: 'Verified closed',
+  closed_unverified: 'Closed unverified',
+  reopened: 'Reopened',
+};
+
+function formatStatus(status: string): string {
+  return STATUS_LABELS[status] ?? status.replace(/_/g, ' ');
+}
+
 function formatDateIST(iso: string | null): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('en-IN', {
@@ -47,18 +63,27 @@ export function RepeatHistory({ locationId, messId, category }: RepeatHistoryPro
     const params = new URLSearchParams({ category });
     if (locationId) params.set('locationId', locationId);
     if (messId) params.set('messId', messId);
+    const query = `/insights/repeat?${params.toString()}`;
 
     let cancelled = false;
-    api<RepeatResponse>(`/insights/repeat?${params.toString()}`)
-      .then((res) => {
-        if (!cancelled) setData(res);
-      })
-      .catch(() => {
-        if (!cancelled) setData(null);
-      });
+    const load = () => {
+      api<RepeatResponse>(query)
+        .then((res) => {
+          if (!cancelled) setData(res);
+        })
+        .catch(() => {
+          if (!cancelled) setData(null);
+        });
+    };
+
+    load();
+    const timer = window.setInterval(load, 15_000);
+    window.addEventListener('focus', load);
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', load);
     };
   }, [category, locationId, messId]);
 
@@ -86,7 +111,7 @@ export function RepeatHistory({ locationId, messId, category }: RepeatHistoryPro
             {data.recent.map((item) => (
               <li key={item.id}>
                 <Link to={`/incidents/${item.id}`}>#{item.code}</Link> · {formatDateIST(item.createdAt)} ·{' '}
-                {item.status}
+                {formatStatus(item.status)}
               </li>
             ))}
           </ul>
