@@ -310,7 +310,7 @@ describe('GET /api/community/similar', () => {
       const viewer = await makeUser('resident');
       const reporter = await makeUser('resident', { name: 'Secret Reporter' });
       const owner = await makeUser('warden', { name: 'Owner Warden' });
-      const place = await makeLocation({ block: 'Block A', floor: '2', room: '212' });
+      const place = await makeLocation({ block: 'Block A', floor: '2', room: 'ROOM-ZZ212' });
       const incident = await makeIncident({
         category: 'plumbing',
         description: 'Private description text',
@@ -334,7 +334,7 @@ describe('GET /api/community/similar', () => {
 
       const raw = JSON.stringify(res.body);
       expect(raw).not.toContain('Private description text');
-      expect(raw).not.toContain('212');
+      expect(raw).not.toContain('ROOM-ZZ212');
       expect(raw).not.toContain('Secret Reporter');
       expect(raw).not.toContain('Owner Warden');
       expect(raw).not.toContain('Worker Person');
