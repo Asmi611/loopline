@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../../lib/api';
+import { ProofWall } from './ProofWall';
 
 interface DashboardData {
   medianAckHours: number | null;
@@ -16,15 +17,13 @@ interface DashboardData {
   openByBlock: Array<{ block: string; count: number }>;
 }
 
-function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function KpiCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="card" style={{ marginBottom: 0 }}>
-      <div className="muted" style={{ fontSize: '0.85rem' }}>
-        {label}
-      </div>
-      <div style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 4 }}>{value}</div>
+    <div className="kpi-card">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value">{value}</div>
       {sub ? (
-        <div className="muted" style={{ fontSize: '0.82rem', marginTop: 4 }}>
+        <div className="muted" style={{ marginTop: 6 }}>
           {sub}
         </div>
       ) : null}
@@ -32,7 +31,7 @@ function MetricCard({ label, value, sub }: { label: string; value: string; sub?:
   );
 }
 
-function CssBarList({
+function BarList({
   title,
   items,
 }: {
@@ -42,38 +41,23 @@ function CssBarList({
   const max = items.reduce((m, x) => Math.max(m, x.count), 0);
   return (
     <section className="card">
-      <h2 style={{ marginTop: 0, fontSize: '1.05rem' }}>{title}</h2>
+      <h2>{title}</h2>
       {items.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          no data yet
+          No open incidents right now.
         </p>
       ) : (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'grid', gap: 12 }}>
           {items.map((item) => {
             const pct = max > 0 ? Math.round((item.count / max) * 100) : 0;
             return (
               <div key={item.label}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
                   <span>{item.label}</span>
-                  <strong>{item.count}</strong>
+                  <strong className="tabular">{item.count}</strong>
                 </div>
-                <div
-                  style={{
-                    height: 10,
-                    background: '#eef1f5',
-                    borderRadius: 999,
-                    overflow: 'hidden',
-                    marginTop: 4,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${pct}%`,
-                      height: '100%',
-                      background: 'var(--primary)',
-                      borderRadius: 999,
-                    }}
-                  />
+                <div className="bar-track">
+                  <div className="bar-fill" style={{ width: `${pct}%` }} />
                 </div>
               </div>
             );
@@ -81,6 +65,26 @@ function CssBarList({
         </div>
       )}
     </section>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading dashboard">
+      <div className="proof-wall">
+        <div className="skeleton" style={{ height: 18, width: 160, marginBottom: 12 }} />
+        <div className="skeleton" style={{ height: 40, width: 120, marginBottom: 16 }} />
+        <div className="skeleton" style={{ height: 12, width: '100%' }} />
+      </div>
+      <div className="kpi-grid">
+        {[1, 2, 3, 4].map((n) => (
+          <div key={n} className="kpi-card">
+            <div className="skeleton" style={{ height: 14, width: 120, marginBottom: 10 }} />
+            <div className="skeleton" style={{ height: 28, width: 80 }} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -118,8 +122,22 @@ export function DashboardPage() {
 
   return (
     <main className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <h1 style={{ marginBottom: 4 }}>Operations Dashboard</h1>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+          marginBottom: 12,
+        }}
+      >
+        <div>
+          <h1>Operations Dashboard</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Resolution proof, response latency, and open workload.
+          </p>
+        </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link to="/staff" className="btn">
             Staff queue
@@ -130,8 +148,8 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <div className="card" role="note" style={{ background: '#eef4ff', borderColor: '#bfd4ff' }}>
-        <strong>Synthetic demo data</strong> — numbers below reflect seeded/test incidents only, not live campus performance.
+      <div className="notice-soft" role="note">
+        <strong>Synthetic demo data</strong> — metrics reflect seeded and test incidents only, not live campus performance.
       </div>
 
       {error && (
@@ -141,39 +159,34 @@ export function DashboardPage() {
       )}
 
       {loading ? (
-        <p className="muted">Loading metrics...</p>
+        <DashboardSkeleton />
       ) : !data ? null : (
         <>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 12,
-              marginBottom: 12,
-            }}
-          >
-            <MetricCard
+          <ProofWall
+            verifiedCount={data.verifiedCount}
+            awaitingCount={data.awaitingCount}
+            unverifiedCount={data.unverifiedCount}
+            verifiedResolutionRate={data.verifiedResolutionRate}
+          />
+
+          <div className="kpi-grid">
+            <KpiCard
               label="Median acknowledgement time"
               value={data.medianAckHours !== null ? `${data.medianAckHours} h` : 'no data yet'}
             />
-            <MetricCard
+            <KpiCard
               label="Median time to assignment"
               value={data.medianAssignHours !== null ? `${data.medianAssignHours} h` : 'no data yet'}
             />
-            <MetricCard
-              label="Verified resolution rate"
-              value={data.verifiedResolutionRate !== null ? `${data.verifiedResolutionRate}%` : 'no data yet'}
-              sub={`Verified: ${data.verifiedCount} · Unverified: ${data.unverifiedCount} · Awaiting: ${data.awaitingCount}`}
-            />
-            <MetricCard
+            <KpiCard
               label="Reopen rate"
               value={data.reopenRate !== null ? `${data.reopenRate}%` : 'no data yet'}
             />
-            <MetricCard
+            <KpiCard
               label="Repeat rate (90d)"
               value={data.repeatRate !== null ? `${data.repeatRate}%` : 'no data yet'}
             />
-            <MetricCard
+            <KpiCard
               label="Alert review latency"
               value={
                 data.alertReviewLatencyHours !== null
@@ -183,14 +196,16 @@ export function DashboardPage() {
             />
           </div>
 
-          <CssBarList
-            title="Open incidents by category"
-            items={data.openByCategory.map((c) => ({ label: c.category, count: c.count }))}
-          />
-          <CssBarList
-            title="Open incidents by block"
-            items={data.openByBlock.map((b) => ({ label: b.block, count: b.count }))}
-          />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+            <BarList
+              title="Open incidents by category"
+              items={data.openByCategory.map((c) => ({ label: c.category, count: c.count }))}
+            />
+            <BarList
+              title="Open incidents by block"
+              items={data.openByBlock.map((b) => ({ label: b.block, count: b.count }))}
+            />
+          </div>
         </>
       )}
     </main>

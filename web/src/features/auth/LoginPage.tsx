@@ -14,6 +14,9 @@ interface LoginResponse {
   user: AuthUser;
 }
 
+const RESIDENT_DEMOS = DEMO_USERS.filter((e) => e.startsWith('resident'));
+const STAFF_DEMOS = DEMO_USERS.filter((e) => !e.startsWith('resident'));
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -67,9 +70,11 @@ export function LoginPage() {
   }
 
   return (
-    <main className="page">
+    <main className="page" style={{ maxWidth: 520 }}>
       <h1>Sign in</h1>
-      <p className="muted">Sign in with your account or choose a synthetic demo account below.</p>
+      <p className="muted" style={{ marginBottom: 16 }}>
+        Sign in with your account or choose a synthetic demo account below.
+      </p>
 
       {error && (
         <div className="error" role="alert">
@@ -102,7 +107,7 @@ export function LoginPage() {
           disabled={busy}
         />
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
           <button className="btn btn-primary" type="submit" disabled={busy}>
             {busy ? 'Signing in...' : 'Sign in'}
           </button>
@@ -113,12 +118,29 @@ export function LoginPage() {
       </form>
 
       <section className="card" aria-label="Demo accounts">
-        <h2 style={{ marginTop: 0, fontSize: '1.05rem' }}>Demo accounts, synthetic data</h2>
+        <h2>Demo accounts, synthetic data</h2>
         <p className="muted" style={{ marginTop: 0 }}>
           One-tap sign in (password: <code>demo1234</code>).
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {DEMO_USERS.map((demoEmail) => (
+
+        <div className="login-group-label">Residents</div>
+        <div className="login-demo-grid">
+          {RESIDENT_DEMOS.map((demoEmail) => (
+            <button
+              key={demoEmail}
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => doLogin(demoEmail, 'demo1234')}
+            >
+              {demoEmail.replace('@demo.test', '')}
+            </button>
+          ))}
+        </div>
+
+        <div className="login-group-label">Staff</div>
+        <div className="login-demo-grid">
+          {STAFF_DEMOS.map((demoEmail) => (
             <button
               key={demoEmail}
               type="button"
