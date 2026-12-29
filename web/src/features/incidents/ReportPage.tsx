@@ -244,11 +244,11 @@ export function ReportPage() {
 
   return (
     <main className="page" style={{ maxWidth: 720 }}>
-      <h1>Report an issue</h1>
+      <h1 className="page-title">Report an issue</h1>
 
-      <div className="card" style={{ borderColor: 'var(--danger)' }}>
+      <div className="card notice-emergency" role="note">
         <strong>Loopline is not an emergency service.</strong>
-        <p className="muted" style={{ marginBottom: 0 }}>
+        <p style={{ margin: '4px 0 0' }}>
           For medical or fire emergencies call campus emergency services.
         </p>
       </div>
@@ -278,7 +278,7 @@ export function ReportPage() {
           <FieldError id="category-error" message={errors.category} />
         </fieldset>
 
-        <label htmlFor="location">
+        <label htmlFor="location" className="field-label">
           <strong>Location</strong> (optional)
         </label>
         {metaState === 'loading' ? (
@@ -319,7 +319,7 @@ export function ReportPage() {
               <strong>Food details</strong>
             </legend>
 
-            <label htmlFor="mess">
+            <label htmlFor="mess" className="field-label">
               <strong>Mess</strong> (required)
             </label>
             <select
@@ -365,7 +365,7 @@ export function ReportPage() {
             </div>
             <FieldError id="meal-error" message={errors.meal} />
 
-            <label htmlFor="occurredAt" style={{ display: 'block', marginTop: 12 }}>
+            <label htmlFor="occurredAt" className="field-label" style={{ marginTop: 12 }}>
               <strong>Date and time</strong> (required)
             </label>
             <input
@@ -412,7 +412,7 @@ export function ReportPage() {
           </p>
         </fieldset>
 
-        <label htmlFor="description">
+        <label htmlFor="description" className="field-label">
           <strong>Description</strong> (required)
         </label>
         <textarea

@@ -101,6 +101,23 @@ export function statusShort(status: string): string {
   return STATUS_SHORT[status as Status] ?? status;
 }
 
+const STATUS_CLASSES: Record<Status, string> = {
+  open: 'badge status-open',
+  acknowledged: 'badge status-acknowledged',
+  assigned: 'badge status-assigned',
+  in_progress: 'badge status-in_progress',
+  waiting: 'badge status-waiting',
+  awaiting_confirmation: 'badge status-awaiting_confirmation',
+  verified_closed: 'badge status-verified_closed',
+  closed_unverified: 'badge status-closed_unverified',
+  reopened: 'badge status-reopened',
+};
+
+/** Visual badge class for a status. Colors live in styles.css. */
+export function statusClass(status: Status): string {
+  return STATUS_CLASSES[status] ?? 'badge';
+}
+
 export function nextStep(status: Status): string {
   return STATUS_NEXT_STEP[status] ?? 'No next step is recorded for this status.';
 }
