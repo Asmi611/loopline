@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Role } from '../../../../shared/contract';
 import { ApiError, api } from '../../lib/api';
 
@@ -34,6 +34,7 @@ function formatIST(iso: string): string {
 
 export function NotificationBell(_props: NotificationBellProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [role, setRole] = useState<Role | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -59,6 +60,9 @@ export function NotificationBell(_props: NotificationBellProps) {
 
   useEffect(() => {
     void loadNotifications();
+  }, [loadNotifications, location.pathname]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       void loadNotifications();
     }, 30_000);
@@ -86,16 +90,31 @@ export function NotificationBell(_props: NotificationBellProps) {
   }
 
   const isStaff = role === 'warden' || role === 'admin';
+  const path = location.pathname;
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, position: 'relative' }}>
       {isStaff && (
-        <nav aria-label="Staff insights" style={{ display: 'flex', gap: 10 }}>
-          <Link to="/alerts" className="muted" style={{ textDecoration: 'none', fontWeight: 500 }}>
+        <nav aria-label="Staff navigation" style={{ display: 'flex', gap: 4 }}>
+          <Link to="/staff" className={`nav-link${path === '/staff' ? ' is-active' : ''}`}>
+            Queue
+          </Link>
+          <Link to="/alerts" className={`nav-link${path === '/alerts' ? ' is-active' : ''}`}>
             Alerts
           </Link>
-          <Link to="/dashboard" className="muted" style={{ textDecoration: 'none', fontWeight: 500 }}>
+          <Link to="/dashboard" className={`nav-link${path === '/dashboard' ? ' is-active' : ''}`}>
             Dashboard
+          </Link>
+        </nav>
+      )}
+
+      {role === 'resident' && (
+        <nav aria-label="Resident navigation" style={{ display: 'flex', gap: 4 }}>
+          <Link to="/" className={`nav-link${path === '/' ? ' is-active' : ''}`}>
+            My reports
+          </Link>
+          <Link to="/report" className={`nav-link${path === '/report' ? ' is-active' : ''}`}>
+            Report
           </Link>
         </nav>
       )}
@@ -103,6 +122,7 @@ export function NotificationBell(_props: NotificationBellProps) {
       <button
         type="button"
         className="btn"
+        style={{ minHeight: 36, padding: '6px 12px', fontSize: 13 }}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
         onClick={() => {
@@ -110,7 +130,12 @@ export function NotificationBell(_props: NotificationBellProps) {
           if (!open) void loadNotifications();
         }}
       >
-        Bell {unreadCount > 0 ? <span className="badge">{unreadCount}</span> : null}
+        Inbox
+        {unreadCount > 0 ? (
+          <span className="status-pill status-open tabular" style={{ marginLeft: 2 }}>
+            {unreadCount}
+          </span>
+        ) : null}
       </button>
 
       {open && (
@@ -122,15 +147,20 @@ export function NotificationBell(_props: NotificationBellProps) {
             position: 'absolute',
             right: 0,
             top: '100%',
-            marginTop: 6,
-            width: 'min(340px, 90vw)',
+            marginTop: 8,
+            width: 'min(360px, 92vw)',
             zIndex: 50,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+            padding: 16,
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <strong>Notifications</strong>
-            <button type="button" className="btn" style={{ minHeight: 32, padding: '4px 10px' }} onClick={() => setOpen(false)}>
+            <strong style={{ fontSize: 15 }}>Notifications</strong>
+            <button
+              type="button"
+              className="btn"
+              style={{ minHeight: 36, padding: '4px 12px', fontSize: 13 }}
+              onClick={() => setOpen(false)}
+            >
               Close
             </button>
           </div>
@@ -141,7 +171,7 @@ export function NotificationBell(_props: NotificationBellProps) {
           ) : (
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: 320, overflowY: 'auto' }}>
               {items.map((item) => (
-                <li key={item.id} style={{ borderTop: '1px solid var(--border)', padding: '8px 0' }}>
+                <li key={item.id} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
                   <button
                     type="button"
                     onClick={() => handleOpenItem(item)}
@@ -158,7 +188,7 @@ export function NotificationBell(_props: NotificationBellProps) {
                     }}
                   >
                     <div>{item.body}</div>
-                    <div className="muted" style={{ fontSize: '0.8rem', marginTop: 2 }}>
+                    <div className="muted tabular" style={{ marginTop: 2 }}>
                       {formatIST(item.createdAt)} {item.readAt ? '' : '· Unread'}
                     </div>
                   </button>

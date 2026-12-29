@@ -106,8 +106,13 @@ export function AlertsPage() {
 
   return (
     <main className="page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <h1 style={{ marginBottom: 4 }}>Meal &amp; Safety Alerts</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+        <div>
+          <h1>Meal &amp; Safety Alerts</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Alerts surface report patterns for human review. They are not automated safety verdicts.
+          </p>
+        </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link to="/staff" className="btn">
             Staff queue
@@ -117,9 +122,6 @@ export function AlertsPage() {
           </Link>
         </div>
       </div>
-      <p className="muted">
-        Alerts surface report patterns for human review. They are not automated safety verdicts.
-      </p>
 
       {error && (
         <div className="error" role="alert">
@@ -128,41 +130,47 @@ export function AlertsPage() {
       )}
 
       {loading ? (
-        <p className="muted">Loading alerts...</p>
+        <div className="card" aria-busy="true">
+          <div className="skeleton" style={{ height: 18, width: 240, marginBottom: 10 }} />
+          <div className="skeleton" style={{ height: 14, width: 180 }} />
+        </div>
       ) : alerts.length === 0 ? (
         <div className="card">
           <p className="muted" style={{ margin: 0 }}>
-            No alerts right now.
+            No active alerts right now.
           </p>
         </div>
       ) : (
         alerts.map((a) => (
           <article key={a.id} className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <strong>
+              <strong style={{ fontSize: 15 }}>
                 {a.kind === 'cluster'
                   ? 'Multiple reports associated with this meal — review requested'
                   : 'Severe report received — immediate review requested'}
               </strong>
-              <span className="badge">{a.status}</span>
+              <span className={`status-pill status-${a.status}`}>{a.status}</span>
             </div>
 
-            <div className="muted" style={{ marginTop: 6, fontSize: '0.92rem' }}>
+            <div className="muted tabular" style={{ marginTop: 8 }}>
               {a.messName ? <span>Mess: {a.messName} · </span> : null}
               {a.meal ? <span>Meal: {a.meal} · </span> : null}
               <span>Distinct residents: {a.distinctReporterCount}</span>
             </div>
-            <div className="muted" style={{ fontSize: '0.88rem', marginTop: 2 }}>
+            <div className="muted tabular" style={{ marginTop: 2 }}>
               Window (IST): {formatIST(a.windowStart)} – {formatIST(a.windowEnd)}
             </div>
 
             {a.incidents.length > 0 && (
-              <div style={{ marginTop: 10 }}>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Linked incidents</div>
-                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+              <div style={{ marginTop: 12 }}>
+                <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--muted)' }}>Linked incidents</div>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                   {a.incidents.map((inc) => (
-                    <li key={inc.id}>
-                      <Link to={`/incidents/${inc.id}`}>#{inc.code}</Link> ({inc.status}) — {inc.description}
+                    <li key={inc.id} style={{ marginBottom: 4 }}>
+                      <Link to={`/incidents/${inc.id}`} className="tabular">
+                        #{inc.code}
+                      </Link>{' '}
+                      <span className={`status-pill status-${inc.status}`}>{inc.status}</span> — {inc.description}
                     </li>
                   ))}
                 </ul>
@@ -170,7 +178,7 @@ export function AlertsPage() {
             )}
 
             {a.acknowledgedByName && (
-              <div className="muted" style={{ marginTop: 8, fontSize: '0.88rem' }}>
+              <div className="muted" style={{ marginTop: 8 }}>
                 Acknowledged by {a.acknowledgedByName} at {formatIST(a.acknowledgedAt)}
               </div>
             )}
@@ -182,20 +190,7 @@ export function AlertsPage() {
             )}
 
             {a.status !== 'resolved' && (
-              <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
-                {a.status === 'open' && (
-                  <div>
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled={busyId === a.id}
-                      onClick={() => handleAck(a.id)}
-                    >
-                      {busyId === a.id ? 'Saving...' : 'Acknowledge'}
-                    </button>
-                  </div>
-                )}
-
+              <div style={{ marginTop: 16, display: 'grid', gap: 8 }}>
                 <label htmlFor={`outcome-${a.id}`}>Resolution outcome (required)</label>
                 <input
                   id={`outcome-${a.id}`}
@@ -206,7 +201,17 @@ export function AlertsPage() {
                   onChange={(e) => setOutcomes((prev) => ({ ...prev, [a.id]: e.target.value }))}
                   disabled={busyId === a.id}
                 />
-                <div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                  {a.status === 'open' && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busyId === a.id}
+                      onClick={() => handleAck(a.id)}
+                    >
+                      {busyId === a.id ? 'Saving...' : 'Acknowledge'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-primary"
