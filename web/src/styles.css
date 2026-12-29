@@ -1,5 +1,5 @@
 :root {
-  --bg: #f3f7f6;
+  --bg: #faf6ef;
   --surface: #ffffff;
   --text: #111827;
   --muted: #4b5563;
@@ -111,6 +111,7 @@ a {
   max-width: 760px;
   margin: 0 auto;
   padding: 16px 12px 32px;
+  animation: pageIn 0.22s ease both;
 }
 
 .page-title {
@@ -128,6 +129,7 @@ a {
   padding: 16px;
   margin-bottom: var(--space);
   box-shadow: var(--shadow);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .card-title {
@@ -151,7 +153,12 @@ a {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    transform 0.12s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 :where(.btn) {
@@ -204,6 +211,10 @@ a {
   outline: 3px solid var(--focus);
   outline-offset: 1px;
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+}
+
+.field {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .field:disabled {
@@ -373,12 +384,18 @@ fieldset legend {
   text-decoration: none;
   min-height: 44px;
   margin-bottom: 10px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.incident-card:hover {
+.incident-card:hover,
+.incident-card:focus-visible {
   border-color: var(--primary);
-  box-shadow: 0 2px 4px rgba(17, 24, 39, 0.06), 0 4px 12px rgba(15, 118, 110, 0.1);
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(17, 24, 39, 0.06), 0 4px 12px rgba(15, 118, 110, 0.14);
+}
+
+.incident-card:active {
+  transform: translateY(0);
 }
 
 .incident-card-top {
@@ -545,5 +562,423 @@ fieldset legend {
 
   .page {
     padding-top: 24px;
+  }
+}
+
+/* ==========================================================================
+   Motion and visual design (CSS transform and opacity only).
+   Base styles keep everything visible. Animations only add a start state.
+   ========================================================================== */
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes logoDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes checkDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes timelineIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dotPulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.85);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes loopFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes stampIn {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Header logo: draws once, ends fully drawn. Base dashoffset is 0. */
+.app-header .brand svg .logo-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: logoDraw 0.9s ease-out both;
+}
+
+.app-header .brand svg .logo-draw-2 {
+  animation-delay: 0.5s;
+}
+
+/* Welcome hero on My incidents. */
+.welcome-hero {
+  padding: 18px 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #eef8f6 100%);
+  border-color: #cfe7e3;
+}
+
+.welcome-hero-loop {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  margin: 0 0 8px;
+  color: var(--primary);
+  pointer-events: none;
+}
+
+.welcome-hero-loop path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: logoDraw 1.1s ease-out both;
+}
+
+.welcome-hero-eyebrow {
+  margin: 0 0 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary-dark);
+}
+
+.welcome-hero-title {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.welcome-hero-text {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+}
+
+/* Large Report button in the hero and the empty state. */
+.report-cta {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-size: 1.08rem;
+  text-decoration: none;
+  line-height: 1.2;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+}
+
+.report-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.28);
+}
+
+.report-cta:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Incident cards enter one after another. */
+.incident-list > li {
+  animation: riseIn 0.34s ease both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* Friendly empty state. */
+.empty-state svg.empty-loop {
+  width: 120px;
+  max-width: 70%;
+  height: auto;
+  margin-bottom: 10px;
+  color: var(--primary);
+  pointer-events: none;
+  animation: loopFloat 2.8s ease-in-out infinite;
+}
+
+.empty-state svg.empty-loop path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: logoDraw 1.1s ease-out both;
+}
+
+/* Report choices: selected button shows a drawn check mark. */
+.choice-btn {
+  position: relative;
+}
+
+.choice-check {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.choice-check svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.choice-check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.choice-btn.btn-primary .choice-check {
+  opacity: 1;
+}
+
+.choice-btn.btn-primary .choice-check path {
+  stroke-dashoffset: 0;
+  animation: checkDraw 0.22s ease-out both;
+}
+
+/* Food fields reveal smoothly when category is food. */
+.food-reveal {
+  animation: riseIn 0.28s ease both;
+}
+
+/* Sending state on the submit button. */
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+/* Incident progress line: Reported, Assigned, In progress, Done, Verified. */
+.progress-rail {
+  position: relative;
+  margin: 6px 0 10px;
+}
+
+.progress-track {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 7px;
+  height: 4px;
+  border-radius: 999px;
+  background: #dbe7e5;
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.5s ease;
+}
+
+.progress-steps {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.progress-dot {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid #c3d3d1;
+}
+
+.progress-step.is-done .progress-dot,
+.progress-step.is-current .progress-dot {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.progress-step.is-current .progress-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--primary);
+  animation: dotPulse 1.6s ease-out infinite;
+}
+
+.progress-label {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.progress-step.is-done .progress-label {
+  color: var(--text);
+}
+
+.progress-step.is-current .progress-label {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.progress-note {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.verified-stamp {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border: 2px solid #166534;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  animation: stampIn 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+/* Timeline items slide in once. Stable keys stop a replay on background reload. */
+.timeline-item {
+  animation: timelineIn 0.32s ease backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+@media (max-width: 400px) {
+  .progress-dot {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+  }
+
+  .progress-track {
+    top: 6px;
+  }
+
+  .progress-label {
+    font-size: 0.66rem;
+  }
+}
+
+/* Respect the user's motion setting. Content stays visible and fully drawn. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .progress-fill {
+    transition: none !important;
+  }
+
+  .incident-card:hover,
+  .incident-card:focus-visible,
+  .report-cta:hover:not(:disabled),
+  .btn:active:not(:disabled) {
+    transform: none;
   }
 }

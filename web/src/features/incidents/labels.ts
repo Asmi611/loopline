@@ -89,6 +89,12 @@ export function mealLabel(meal: string): string {
   return MEAL_LABELS[meal] ?? meal;
 }
 
+/** Display only: "low" → "Low". The stored value is not changed. */
+export function severityLabel(severity: string): string {
+  if (!severity) return severity;
+  return severity.charAt(0).toUpperCase() + severity.slice(1);
+}
+
 export function actionLabel(action: string): string {
   return ACTION_LABELS[action] ?? action;
 }

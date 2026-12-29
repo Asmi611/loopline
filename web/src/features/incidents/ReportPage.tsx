@@ -265,12 +265,17 @@ export function ReportPage() {
                 <button
                   key={item.value}
                   type="button"
-                  className={active ? 'btn btn-primary' : 'btn'}
+                  className={`choice-btn ${active ? 'btn btn-primary' : 'btn'}`}
                   aria-pressed={active}
                   style={{ minHeight: 44 }}
                   onClick={() => chooseCategory(item.value)}
                 >
                   {item.label}
+                  <span className="choice-check" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" focusable="false">
+                      <path pathLength={1} d="M3.5 8.5l3 3 6-6" />
+                    </svg>
+                  </span>
                 </button>
               );
             })}
@@ -314,7 +319,7 @@ export function ReportPage() {
         </select>
 
         {isFood ? (
-          <fieldset style={GROUP}>
+          <fieldset className="food-reveal" style={GROUP}>
             <legend>
               <strong>Food details</strong>
             </legend>
@@ -350,7 +355,7 @@ export function ReportPage() {
                   <button
                     key={item.value}
                     type="button"
-                    className={active ? 'btn btn-primary' : 'btn'}
+                    className={`choice-btn ${active ? 'btn btn-primary' : 'btn'}`}
                     aria-pressed={active}
                     style={{ minHeight: 44 }}
                     onClick={() => {
@@ -359,6 +364,11 @@ export function ReportPage() {
                     }}
                   >
                     {item.label}
+                    <span className="choice-check" aria-hidden="true">
+                      <svg viewBox="0 0 16 16" focusable="false">
+                        <path pathLength={1} d="M3.5 8.5l3 3 6-6" />
+                      </svg>
+                    </span>
                   </button>
                 );
               })}
@@ -393,7 +403,7 @@ export function ReportPage() {
                 <button
                   key={item.value}
                   type="button"
-                  className={active ? 'btn btn-primary' : 'btn'}
+                  className={`choice-btn ${active ? 'btn btn-primary' : 'btn'}`}
                   aria-pressed={active}
                   style={{ minHeight: 44 }}
                   onClick={() => {
@@ -402,6 +412,11 @@ export function ReportPage() {
                   }}
                 >
                   {item.label}
+                  <span className="choice-check" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" focusable="false">
+                      <path pathLength={1} d="M3.5 8.5l3 3 6-6" />
+                    </svg>
+                  </span>
                 </button>
               );
             })}
@@ -459,10 +474,11 @@ export function ReportPage() {
 
         <button
           type="submit"
-          className="btn btn-primary"
+          className={`btn btn-primary${busy ? ' is-sending' : ''}`}
           style={{ width: '100%', minHeight: 48 }}
           disabled={busy}
         >
+          {busy ? <span className="btn-spinner" aria-hidden="true" /> : null}
           {busy ? 'Sending…' : attempted && submitError ? 'Retry' : 'Submit report'}
         </button>
       </form>

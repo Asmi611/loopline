@@ -56,8 +56,12 @@ export function App() {
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="M54 40C47 48 41 52 32 52C20 52 12 43 12 32S20 12 32 12C45 12 52 25 62 38C68 46 72 52 79 52C83 52 85 49 88 45L108 15" />
-            <path d="M66 26L74 17" />
+            <path
+              className="logo-draw"
+              pathLength={1}
+              d="M54 40C47 48 41 52 32 52C20 52 12 43 12 32S20 12 32 12C45 12 52 25 62 38C68 46 72 52 79 52C83 52 85 49 88 45L108 15"
+            />
+            <path className="logo-draw logo-draw-2" pathLength={1} d="M66 26L74 17" />
           </svg>
           <span>Loopline</span>
         </Link>
