@@ -13,7 +13,7 @@ Built for the Lambda Hackathon (Dev Duel, IIT Hyderabad) · Theme: *Beyond the G
 
 ## 1. Problem & Users
 
-Hostel and mess issues typically start as messages in crowded WhatsApp groups or ad-hoc Google Forms:
+Our starting assumption, not confirmed by our interviews, was that hostel and mess issues often get lost in WhatsApp groups or Google Forms:
 - **Buried context:** Messages scroll away; no one knows if an issue is already reported or repeating every month.
 - **No clear owner:** Residents cannot see who acknowledged the issue, who is assigned, or when it is due.
 - **Unverified closure:** Maintenance marks work "done", but residents have no structured way to confirm or reopen it.
@@ -23,7 +23,7 @@ Hostel and mess issues typically start as messages in crowded WhatsApp groups or
 - **Wardens & Admins:** Triage the staff queue, assign workers with due times, review same-meal food alerts, and inspect repeat history and operations metrics.
 - **Maintenance Workers:** Update ticket status (`Start`, `Need part`, `Done`) from an expiring one-ticket phone link with no app or login.
 
-*(User research interviews: `[VERIFY]` — see `docs/research/dev*.md` and `docs/research/summary.md` once all team interviews are merged.)*
+**User research (small sample):** We interviewed 3 residents. 2 of 3 described a slow or unresolved problem (food in both cases). None of the 3 mentioned using WhatsApp or a form; they raised issues in person or at committee meetings. All 3 knew who was responsible. We did not interview staff or run the worker usability test, so staff adoption and worker update time are untested. Details: [research summary](docs/research/summary.md).
 
 ---
 
