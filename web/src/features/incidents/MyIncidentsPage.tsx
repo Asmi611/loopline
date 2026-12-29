@@ -56,7 +56,7 @@ export function MyIncidentsPage() {
             setState('unauthorized');
             return;
           }
-          navigate('/login', { replace: true });
+          navigate('/welcome', { replace: true });
           return;
         }
         if (err instanceof ApiError && err.status === 403) {
