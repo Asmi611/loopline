@@ -3,7 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { IncidentDTO } from '../../../../shared/contract';
 import { ApiError, STUB_MODE } from '../../lib/api';
 import { fetchMine } from './api';
-import { ageText, categoryLabel, locationLabel, requestErrorMessage, statusLabel } from './labels';
+import {
+  ageText,
+  categoryLabel,
+  locationLabel,
+  requestErrorMessage,
+  statusClass,
+  statusLabel,
+} from './labels';
 
 type PageState = 'loading' | 'ready' | 'error' | 'unauthorized' | 'forbidden';
 
@@ -13,7 +20,7 @@ const REPORT_BUTTON: React.CSSProperties = {
   minHeight: 48,
   textAlign: 'center',
   textDecoration: 'none',
-  lineHeight: '26px',
+  lineHeight: 'normal',
 };
 
 function ReportButton({ label = 'Report an issue' }: { label?: string }) {
@@ -70,7 +77,7 @@ export function MyIncidentsPage() {
 
   return (
     <main className="page">
-      <h1>My incidents</h1>
+      <h1 className="page-title">My incidents</h1>
 
       {state === 'loading' ? <p className="muted">Loading your incidents…</p> : null}
 
@@ -101,7 +108,7 @@ export function MyIncidentsPage() {
           <p className="error" role="alert" style={{ margin: '0 0 12px' }}>
             {errorText}
           </p>
-          <button type="button" className="btn" style={{ minHeight: 44 }} onClick={retry}>
+          <button type="button" className="btn" onClick={retry}>
             Retry
           </button>
         </div>
@@ -112,44 +119,42 @@ export function MyIncidentsPage() {
           <ReportButton />
 
           {incidents.length === 0 ? (
-            <div className="card" style={{ marginTop: 12 }}>
+            <div className="card empty-state" style={{ marginTop: 12 }}>
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M9 5h6l1 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h3l1-2Z" />
+                <path d="M9 12h6M9 15h4" />
+              </svg>
               <p style={{ margin: '0 0 4px' }}>
                 <strong>You have no incidents yet.</strong>
               </p>
-              <p className="muted" style={{ margin: '0 0 12px' }}>
+              <p className="muted" style={{ margin: '0 0 16px' }}>
                 A hostel or mess problem you report or join shows up here.
               </p>
               <ReportButton label="Report your first issue" />
             </div>
           ) : (
-            <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0' }}>
+            <ul className="incident-list">
               {incidents.map((incident) => (
                 <li key={incident.id}>
-                  <Link
-                    className="card"
-                    to={`/incidents/${incident.id}`}
-                    style={{
-                      display: 'block',
-                      color: 'inherit',
-                      textDecoration: 'none',
-                      minHeight: 44,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 8,
-                        alignItems: 'baseline',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <strong style={{ overflowWrap: 'anywhere' }}>
+                  <Link className="card incident-card" to={`/incidents/${incident.id}`}>
+                    <div className="incident-card-top">
+                      <strong className="incident-card-title">
                         #{incident.code} · {categoryLabel(incident.category)}
                       </strong>
-                      <span className="badge">{statusLabel(incident.status)}</span>
+                      <span className={statusClass(incident.status)}>
+                        {statusLabel(incident.status)}
+                      </span>
                     </div>
-                    <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.9rem' }}>
+                    <p className="muted incident-card-meta">
                       {locationLabel(incident)} · reported {ageText(incident.createdAt)}
                     </p>
                   </Link>

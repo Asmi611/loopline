@@ -15,11 +15,10 @@ function UserSwitcher() {
   const [current, setCurrent] = useState<string | null>(getDemoUser());
   if (!STUB_MODE) return null;
   return (
-    <label className="muted" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      Stub user
+    <label className="muted user-switcher">
+      <span className="stub-label">Stub user</span>
       <select
-        className="field"
-        style={{ width: 'auto', marginBottom: 0 }}
+        className="field user-switcher-select"
         value={current ?? ''}
         onChange={(e) => {
           const value = e.target.value || null;
@@ -45,7 +44,22 @@ export function App() {
     <>
       <header className="app-header">
         <Link className="brand" to="/">
-          Loopline
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            width={36}
+            height={19}
+            viewBox="0 0 120 64"
+            fill="none"
+            stroke="#0F766E"
+            strokeWidth={11}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M54 40C47 48 41 52 32 52C20 52 12 43 12 32S20 12 32 12C45 12 52 25 62 38C68 46 72 52 79 52C83 52 85 49 88 45L108 15" />
+            <path d="M66 26L74 17" />
+          </svg>
+          <span>Loopline</span>
         </Link>
         <UserSwitcher />
         <NotificationBell />

@@ -20,6 +20,7 @@ import {
   mealLabel,
   nextStep,
   requestErrorMessage,
+  statusClass,
   statusLabel,
   statusShort,
 } from './labels';
@@ -37,12 +38,6 @@ const ROW: React.CSSProperties = {
   gridTemplateColumns: 'minmax(72px, auto) minmax(0, 1fr)',
   gap: '4px 12px',
   margin: 0,
-};
-
-const BADGE_DANGER: React.CSSProperties = {
-  background: '#fdecea',
-  color: 'var(--danger)',
-  border: '1px solid #f5c6c1',
 };
 
 export function IncidentPage() {
@@ -246,7 +241,7 @@ export function IncidentPage() {
   if (page === 'notfound') {
     return (
       <main className="page">
-        <h1>Incident not found</h1>
+        <h1 className="page-title">Incident not found</h1>
         <p className="muted">The link may be old, or the incident does not exist.</p>
         <Link className="btn" to="/" style={{ display: 'inline-block', minHeight: 44 }}>
           My incidents
@@ -258,7 +253,7 @@ export function IncidentPage() {
   if (page === 'unauthorized' || page === 'forbidden') {
     return (
       <main className="page">
-        <h1>Incident</h1>
+        <h1 className="page-title">Incident</h1>
         <p className="error" role="alert">
           {page === 'unauthorized'
             ? 'Choose a user / log in, then tap Retry.'
@@ -286,7 +281,7 @@ export function IncidentPage() {
   if (page === 'error' || !incident) {
     return (
       <main className="page">
-        <h1>Incident</h1>
+        <h1 className="page-title">Incident</h1>
         <p className="error" role="alert">
           {errorText ?? 'Could not load this incident. Tap Retry.'}
         </p>
@@ -309,8 +304,8 @@ export function IncidentPage() {
 
   return (
     <main className="page">
-      <p className="muted" style={{ margin: '0 0 8px' }}>
-        <Link to="/" style={{ color: 'var(--primary)' }}>
+      <p style={{ margin: '0 0 8px' }}>
+        <Link className="back-link" to="/">
           ← My incidents
         </Link>
       </p>
@@ -328,29 +323,23 @@ export function IncidentPage() {
       ) : null}
 
       <div className="card">
-        <h1 style={{ margin: '0 0 8px', overflowWrap: 'anywhere' }}>
+        <h1 className="incident-head">
           #{incident.code} · {categoryLabel(incident.category)}
         </h1>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          <span className="badge">{statusLabel(incident.status)}</span>
-          {escalated ? (
-            <span className="badge" style={BADGE_DANGER}>
-              Escalated
-            </span>
-          ) : null}
-          {overdue ? (
-            <span className="badge" style={BADGE_DANGER}>
-              Overdue
-            </span>
-          ) : null}
+        <div className="badge-row">
+          <span className={statusClass(incident.status)}>{statusLabel(incident.status)}</span>
+          {escalated ? <span className="badge badge-danger">Escalated</span> : null}
+          {overdue ? <span className="badge badge-danger">Overdue</span> : null}
         </div>
-        <p style={{ margin: 0 }}>
+        <p className="next-step">
           <strong>Next step:</strong> {nextStep(incident.status)}
         </p>
       </div>
 
       <div className="card">
-        <p style={{ margin: '0 0 8px', overflowWrap: 'anywhere' }}>{incident.description || 'No description visible.'}</p>
+        <p style={{ margin: '0 0 12px', overflowWrap: 'anywhere' }}>
+          {incident.description || 'No description visible.'}
+        </p>
         <div style={ROW}>
           <span className="muted">Location</span>
           <span style={{ overflowWrap: 'anywhere' }}>{locationLabel(incident)}</span>
@@ -422,7 +411,7 @@ export function IncidentPage() {
 
       {canForceClose ? (
         <div className="card" style={{ borderColor: 'var(--danger)' }}>
-          <h2 style={{ fontSize: '1.05rem', margin: '0 0 4px' }}>Admin override</h2>
+          <h2 className="card-title">Admin override</h2>
 
           {forceOpen ? (
             <div>
@@ -497,7 +486,7 @@ export function IncidentPage() {
       ) : null}
 
       <section className="card">
-        <h2 style={{ fontSize: '1.05rem', margin: '0 0 8px' }}>Timeline</h2>
+        <h2 className="card-title">Timeline</h2>
         {timelineHidden ? (
           <p className="muted" style={{ margin: 0 }}>
             You can see the summary of this incident. The activity is for the reporter, supporters
@@ -512,30 +501,14 @@ export function IncidentPage() {
             No activity yet.
           </p>
         ) : (
-          <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {events.map((event, index) => (
-              <li
-                key={event.id}
-                style={{
-                  borderTop: index === 0 ? 'none' : '1px solid var(--border)',
-                  padding: '8px 0 0',
-                  marginTop: index === 0 ? 0 : 8,
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <strong style={{ overflowWrap: 'anywhere' }}>{event.actorLabel}</strong>
-                  <span className="muted" style={{ fontSize: '0.85rem' }}>
-                    {formatKolkata(event.createdAt)}
-                  </span>
+          <ol className="timeline">
+            {events.map((event) => (
+              <li key={event.id} className="timeline-item">
+                <div className="timeline-head">
+                  <strong className="timeline-actor">{event.actorLabel}</strong>
+                  <span className="timeline-time">{formatKolkata(event.createdAt)}</span>
                 </div>
-                <p style={{ margin: '2px 0', overflowWrap: 'anywhere' }}>
+                <p className="timeline-action">
                   {actionLabel(event.action)}
                   {event.oldState || event.newState
                     ? `: ${event.oldState ? statusShort(event.oldState) : '—'} → ${
@@ -544,9 +517,7 @@ export function IncidentPage() {
                     : ''}
                 </p>
                 {event.reason ? (
-                  <p className="muted" style={{ margin: 0, overflowWrap: 'anywhere' }}>
-                    Reason: {event.reason}
-                  </p>
+                  <p className="timeline-reason">Reason: {event.reason}</p>
                 ) : null}
               </li>
             ))}
