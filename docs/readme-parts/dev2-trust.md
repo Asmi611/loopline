@@ -7,7 +7,7 @@
 | Supporter ("I'm affected too") | Full ticket, timeline and photos, but not the reporter's name |
 | Other residents | A summary: category, block, floor, status, supporter count and similar basic fields. No description, room, names or photos |
 | Warden and admin | Everything, **including who reported** |
-| Worker | Planned: a one-ticket link with no reporter identity|
+| Worker | A one-ticket link with no reporter identity |
 
 ### "I'm affected too"
 - One count per resident per ticket, even with repeated or parallel taps.
