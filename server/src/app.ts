@@ -18,6 +18,7 @@ import { router as staffRoutes } from './modules/staff/routes.js';
 import { router as workerRoutes } from './modules/worker/routes.js';
 
 export const app = express();
+app.set('trust proxy', 1);
 
 app.use(express.json());
 app.use(cookieParser());
