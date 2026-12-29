@@ -6,7 +6,7 @@ Built for the Lambda Hackathon (Dev Duel, IIT Hyderabad) · Theme: *Beyond the G
 > **Not an emergency service:** Loopline is for routine hostel and mess issue tracking. For medical, fire, or urgent safety emergencies, contact campus emergency services directly.
 
 - **Live link:** https://loopline-48fn.onrender.com
-- **Demo video:** `[VERIFY]`
+- **Demo video:** [Watch on Google Drive](https://drive.google.com/file/d/1RIMMp-Ipf7Hxf9kIhRCxapL1w92X3sg2/view?usp=sharing)
 - **Repository:** https://github.com/Asmi611/loopline
 
 ---
@@ -175,4 +175,5 @@ All tests use `server/test/factories.ts` against `TEST_DATABASE_URL`, covering s
 
 ## 11. AI Tools Disclosure
 
-- `[VERIFY]` List exact AI tools used across all 4 developers (e.g., Google Antigravity, `[VERIFY others]`).
+- **AI tools:** Freebuff, Claude, Gemini (logo ideas), InShot (AI voice-over in the demo video).
+- **Video editing:** VEED, Clideo and InShot (minor edits).
