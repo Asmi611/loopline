@@ -106,7 +106,7 @@ describe('incident detail routes', () => {
         const reporter = await makeUser('resident', { name: 'Aarav Reporter' });
         const warden = await makeUser('warden', { name: 'Warden One' });
         const stranger = await makeUser('resident', { name: 'Chet Stranger' });
-        const location = await makeLocation({ block: 'Block A', floor: '2', room: '214' });
+        const location = await makeLocation({ block: 'Block A', floor: '2', room: 'ROOM-ZZ214' });
         const incident = await makeIncident(
           {
             created_by: reporter.id,
@@ -137,7 +137,7 @@ describe('incident detail routes', () => {
 
         const body = JSON.stringify(res.body);
         expect(body).not.toContain('Aarav');
-        expect(body).not.toContain('214');
+        expect(body).not.toContain('ROOM-ZZ214');
         expect(body).not.toContain(location.id);
         expect(body).not.toContain('The tap leaks badly');
       },

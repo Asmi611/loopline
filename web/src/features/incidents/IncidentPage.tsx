@@ -20,11 +20,13 @@ import {
   mealLabel,
   nextStep,
   requestErrorMessage,
+  severityLabel,
   statusClass,
   statusLabel,
   statusShort,
 } from './labels';
 import { viewerRole } from './role';
+import { PROGRESS_STEPS, isVerified, progressNote, progressStep } from './progress';
 
 type PageState = 'loading' | 'ready' | 'error' | 'notfound' | 'unauthorized' | 'forbidden';
 
@@ -301,12 +303,15 @@ export function IncidentPage() {
   const escalated = isEscalated(incident);
   const canForceClose = role === 'admin' && !isClosed(incident.status);
   const supporters = incident.supporterCount;
+  const step = progressStep(incident.status);
+  const fill = step / (PROGRESS_STEPS.length - 1);
+  const isStaff = role === 'warden' || role === 'admin';
 
   return (
     <main className="page">
       <p style={{ margin: '0 0 8px' }}>
-        <Link className="back-link" to="/">
-          ← My incidents
+        <Link className="back-link" to={isStaff ? '/staff' : '/'}>
+          {isStaff ? '← Staff queue' : '← My incidents'}
         </Link>
       </p>
 
@@ -336,6 +341,36 @@ export function IncidentPage() {
         </p>
       </div>
 
+      <section className="card" aria-label="Progress">
+        <div className="progress-rail">
+          <div className="progress-track" aria-hidden="true">
+            <span className="progress-fill" style={{ transform: `scaleX(${fill})` }} />
+          </div>
+          <ol className="progress-steps">
+            {PROGRESS_STEPS.map((label, index) => {
+              const state =
+                index < step ? 'is-done' : index === step ? 'is-current' : 'is-todo';
+              return (
+                <li
+                  key={label}
+                  className={`progress-step ${state}`}
+                  aria-current={index === step ? 'step' : undefined}
+                >
+                  <span className="progress-dot" aria-hidden="true" />
+                  <span className="progress-label">{label}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <p className="progress-note">{progressNote(incident.status)}</p>
+        {isVerified(incident.status) ? (
+          <div className="verified-stamp" role="img" aria-label="Verified">
+            Verified
+          </div>
+        ) : null}
+      </section>
+
       <div className="card">
         <p style={{ margin: '0 0 12px', overflowWrap: 'anywhere' }}>
           {incident.description || 'No description visible.'}
@@ -345,7 +380,7 @@ export function IncidentPage() {
           <span style={{ overflowWrap: 'anywhere' }}>{locationLabel(incident)}</span>
 
           <span className="muted">Severity</span>
-          <span>{incident.severity}</span>
+          <span>{severityLabel(incident.severity)}</span>
 
           {incident.messName ? (
             <>
@@ -502,8 +537,12 @@ export function IncidentPage() {
           </p>
         ) : (
           <ol className="timeline">
-            {events.map((event) => (
-              <li key={event.id} className="timeline-item">
+            {events.map((event, index) => (
+              <li
+                key={event.id}
+                className="timeline-item"
+                style={{ '--i': Math.min(index, 6) } as React.CSSProperties}
+              >
                 <div className="timeline-head">
                   <strong className="timeline-actor">{event.actorLabel}</strong>
                   <span className="timeline-time">{formatKolkata(event.createdAt)}</span>

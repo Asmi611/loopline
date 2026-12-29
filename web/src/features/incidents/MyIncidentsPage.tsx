@@ -25,7 +25,7 @@ const REPORT_BUTTON: React.CSSProperties = {
 
 function ReportButton({ label = 'Report an issue' }: { label?: string }) {
   return (
-    <Link className="btn btn-primary" to="/report" style={REPORT_BUTTON}>
+    <Link className="btn btn-primary report-cta" to="/report">
       {label}
     </Link>
   );
@@ -116,22 +116,42 @@ export function MyIncidentsPage() {
 
       {state === 'ready' ? (
         <>
-          <ReportButton />
+          <section className="card welcome-hero">
+            <svg
+              className="welcome-hero-loop"
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 120 64"
+              fill="none"
+            >
+              <path
+                pathLength={1}
+                d="M54 40C47 48 41 52 32 52C20 52 12 43 12 32S20 12 32 12C45 12 52 25 62 38C68 46 72 52 79 52C83 52 85 49 88 45L108 15"
+              />
+            </svg>
+            <p className="welcome-hero-eyebrow">Loopline</p>
+            <h2 className="welcome-hero-title">
+              Report a hostel or mess issue. Follow it to a verified fix.
+            </h2>
+            <p className="welcome-hero-text muted">
+              Every report gets an owner, a next step and an outcome.
+            </p>
+            <ReportButton label="Report an issue" />
+          </section>
 
           {incidents.length === 0 ? (
-            <div className="card empty-state" style={{ marginTop: 12 }}>
+            <div className="card empty-state">
               <svg
+                className="empty-loop"
                 aria-hidden="true"
                 focusable="false"
-                viewBox="0 0 24 24"
+                viewBox="0 0 120 64"
                 fill="none"
-                stroke="currentColor"
-                strokeWidth={1.6}
-                strokeLinecap="round"
-                strokeLinejoin="round"
               >
-                <path d="M9 5h6l1 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h3l1-2Z" />
-                <path d="M9 12h6M9 15h4" />
+                <path
+                  pathLength={1}
+                  d="M54 40C47 48 41 52 32 52C20 52 12 43 12 32S20 12 32 12C45 12 52 25 62 38C68 46 72 52 79 52C83 52 85 49 88 45L108 15"
+                />
               </svg>
               <p style={{ margin: '0 0 4px' }}>
                 <strong>You have no incidents yet.</strong>
@@ -143,8 +163,11 @@ export function MyIncidentsPage() {
             </div>
           ) : (
             <ul className="incident-list">
-              {incidents.map((incident) => (
-                <li key={incident.id}>
+              {incidents.map((incident, index) => (
+                <li
+                  key={incident.id}
+                  style={{ '--i': Math.min(index, 6) } as React.CSSProperties}
+                >
                   <Link className="card incident-card" to={`/incidents/${incident.id}`}>
                     <div className="incident-card-top">
                       <strong className="incident-card-title">
