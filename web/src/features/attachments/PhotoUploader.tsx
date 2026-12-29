@@ -84,6 +84,27 @@ export function PhotoUploader({ onChange }: PhotoUploaderProps) {
   const itemsRef = useRef<Preview[]>([]);
   itemsRef.current = items;
 
+  // Submitting while a photo is still being prepared would save the report
+  // without it. Stop the form's submit until the photo is ready.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [waitNotice, setWaitNotice] = useState(false);
+
+  useEffect(() => {
+    if (!busy) {
+      setWaitNotice(false);
+      return;
+    }
+    const form = rootRef.current?.closest('form');
+    if (!form) return;
+    function hold(event: Event) {
+      event.preventDefault();
+      event.stopPropagation();
+      setWaitNotice(true);
+    }
+    form.addEventListener('submit', hold);
+    return () => form.removeEventListener('submit', hold);
+  }, [busy]);
+
   useEffect(() => {
     return () => {
       for (const item of itemsRef.current) URL.revokeObjectURL(item.url);
@@ -133,7 +154,7 @@ export function PhotoUploader({ onChange }: PhotoUploaderProps) {
   }
 
   return (
-    <div className="card">
+    <div className="card" ref={rootRef}>
       <label htmlFor="photo-input">
         <strong>Photos</strong> (optional, up to {MAX_FILES})
       </label>
@@ -155,6 +176,11 @@ export function PhotoUploader({ onChange }: PhotoUploaderProps) {
       </p>
 
       {busy ? <p className="muted">Preparing photo…</p> : null}
+      {waitNotice ? (
+        <p className="error" role="alert">
+          Your photo is still being prepared. Wait for the preview, then submit again.
+        </p>
+      ) : null}
 
       {error ? (
         <p className="error" role="alert" id="photo-error" style={{ margin: '0 0 8px' }}>
