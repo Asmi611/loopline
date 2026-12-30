@@ -117,7 +117,7 @@ Open `http://localhost:5173`.
 
 ### Production Deployment Settings (Render Free)
 
-- **Hosting & proxy:** Render Free Web Service (`1` instance behind Render's reverse proxy; `trust proxy` is not set in `server/src/app.ts`).
+- **Hosting & proxy:** Render Free Web Service (`1` instance behind Render's reverse proxy; `trust proxy` is set to 1`).
 - **Environment on Render:** `APP_URL=https://loopline-48fn.onrender.com`, `NODE_ENV=production`, `SESSION_SECRET` & `JOB_SECRET` set to 64-char random values, `WORKER_LINK_HOURS` unset (defaults to `24` hours).
 - **Stub auth:** `AUTH_STUB` and `VITE_AUTH_STUB` are **not set** in production (`X-Demo-User` returns `401`).
 - **Customisation & deployment:** `WORKER_LINK_HOURS` (24h default), `APP_URL`, `JOB_SECRET`, and `AUTH_STUB` / `VITE_AUTH_STUB` off are verified on Render; `cron-job.org` ticks `/api/jobs/tick` every 10 minutes.
@@ -175,5 +175,5 @@ All tests use `server/test/factories.ts` against `TEST_DATABASE_URL`, covering s
 
 ## 11. AI Tools Disclosure
 
-- **AI tools:** Freebuff, Claude, Gemini (logo ideas), InShot (AI voice-over in the demo video).
+- **AI tools:** Google Antigravity (Gemini models), Freebuff, Claude, Gemini (logo ideas), InShot (AI voice-over in the demo video).
 - **Video editing:** VEED, Clideo and InShot (minor edits).
