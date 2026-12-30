@@ -32,7 +32,7 @@ Our starting assumption, not confirmed by our interviews, was that hostel and me
 1. **Report:** Resident submits an incident (with an `Idempotency-Key` to prevent double-submit duplicates) and sees similar open issues before creating a duplicate.
 2. **Join ("I'm affected too"):** Other residents add their support once per account instead of creating duplicate tickets.
 3. **Assign + Due time:** Warden acknowledges and assigns a worker with a due date, generating an expiring one-ticket link (`APP_URL/w#<token>`).
-4. **Worker update by link:** Worker opens the link on their phone and taps `Start` → `Need part` / `Done` in under 20 seconds.
+4. **Worker update by link:** Worker opens the link on their phone and taps `Start` → `Need part` / `Done`.
 5. **Resident confirms or reopens:** Only the original reporter can `Confirm` (`verified_closed`) or `Reopen` with a reason (`2+` reopens mark the ticket Escalated). Silence after `CONFIRM_TIMEOUT_HOURS` (48 h) moves it to `closed_unverified`.
 6. **Same-meal signal & Repeat history:**
    - **Same-meal signal:** `CLUSTER_MIN` (3) distinct residents (reporters + supporters) reporting `food` issues for the same mess + meal within `CLUSTER_WINDOW_HOURS` (3 h) trigger one `"Multiple reports associated with this meal — review requested"` alert. Severe food/safety reports trigger an immediate `severe` alert.
